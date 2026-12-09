@@ -1,0 +1,15 @@
+# Rust build output
+rust/target/
+
+# Local Rust toolchain installed by toolchain/setup.sh (large, not source)
+toolchain/rust/
+toolchain/dl/
+toolchain/unpacked/
+toolchain/cargo-home/
+
+# Scratch files
+*.log
+inline_check.js
+zh_left.txt
+.DS_Store
+Thumbs.db

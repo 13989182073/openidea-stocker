@@ -1,0 +1,903 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stocker</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: var(--openidea-bg, transparent);
+    --fg: var(--openidea-fg, #cccccc);
+    --muted: var(--openidea-fg-muted, #8b949e);
+    --border: var(--openidea-border, #3c3c3c);
+    --hover: var(--openidea-bg-hover, rgba(255,255,255,.06));
+    --sel: var(--openidea-bg-selected, rgba(88,166,255,.18));
+    --accent: var(--openidea-accent, #4c9aff);
+    --danger: var(--openidea-danger, #e5534b);
+    --input: var(--openidea-bg-input, rgba(255,255,255,.06));
+    --elevated: var(--openidea-bg-elevated, #252526);
+    --font: var(--openidea-font-ui, system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif);
+    --mono: var(--openidea-font-mono, ui-monospace, Consolas, monospace);
+  }
+  body.red-up { --up: var(--openidea-up, #e5534b); --down: var(--openidea-down, #26a269); }
+  body.green-up { --up: var(--openidea-down, #26a269); --down: var(--openidea-up, #e5534b); }
+  body.no-color .up, body.no-color .down { color: var(--fg); }
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex; flex-direction: column; font: 13px/1.45 var(--font); color: var(--fg);
+    background: var(--bg); overflow: hidden; user-select: none; -webkit-user-select: none;
+  }
+  button {
+    font: inherit; color: var(--fg); background: var(--input); border: 1px solid var(--border);
+    border-radius: 5px; padding: 3px 8px; cursor: pointer;
+  }
+  button:hover { background: var(--hover); }
+  button:active { border-color: var(--accent); }
+  button.primary { border-color: var(--accent); color: var(--accent); }
+  button[disabled] { opacity: .45; cursor: default; }
+  button.icon { padding: 2px 6px; font-size: 14px; line-height: 1.2; }
+  input, select {
+    font: inherit; color: var(--fg); background: var(--input); border: 1px solid var(--border);
+    border-radius: 5px; padding: 4px 6px; outline: none;
+  }
+  input:focus, select:focus { border-color: var(--accent); }
+  .bar { display: flex; align-items: center; gap: 5px; padding: 5px 6px; border-bottom: 1px solid var(--border); flex: 0 0 auto; }
+  .bar .grow { flex: 1 1 auto; }
+  .bar .hint { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .wrap { flex: 1 1 auto; overflow: auto; min-height: 0; position: relative; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  thead th {
+    position: sticky; top: 0; z-index: 1; background: var(--bg); text-align: right; font-weight: 600;
+    padding: 5px 6px; border-bottom: 1px solid var(--border); cursor: pointer; user-select: none; white-space: nowrap;
+  }
+  thead th:hover { color: var(--accent); }
+  thead th:first-child, thead th.col-name { text-align: left; }
+  thead th .arrow { font-size: 10px; margin-left: 2px; color: var(--accent); }
+  tbody td { text-align: right; padding: 3px 6px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  tbody td.col-code { font-family: var(--mono); color: var(--muted); text-align: left; }
+  tbody td.col-name { text-align: left; max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+  tbody tr { cursor: default; }
+  tbody tr:hover { background: var(--hover); }
+  tbody tr.sel { background: var(--sel); }
+  tbody tr.flash td { animation: flash .6s ease-out; }
+  @keyframes flash { from { background: rgba(88,166,255,.16); } to { background: transparent; } }
+  .up { color: var(--up); }
+  .down { color: var(--down); }
+  .flat { color: var(--muted); }
+  .empty { padding: 32px 16px; text-align: center; color: var(--muted); line-height: 1.8; }
+  .foot { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; overflow: hidden; white-space: nowrap; }
+  .foot .err { color: var(--danger); overflow: hidden; text-overflow: ellipsis; }
+  .foot .grow { flex: 1 1 auto; }
+
+  /* overlays */
+  .backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: flex-start; justify-content: center; z-index: 20; }
+  .panel { margin-top: 6vh; width: min(560px, calc(100% - 24px)); max-height: 82vh; display: flex; flex-direction: column; background: var(--elevated); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 12px 40px rgba(0,0,0,.45); overflow: hidden; }
+  .panel-head { display: flex; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--border); font-weight: 600; }
+  .panel-head .grow { flex: 1 1 auto; }
+  .panel-body { padding: 12px; overflow: auto; }
+  .row { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .row > label { width: 84px; color: var(--muted); flex: 0 0 auto; }
+  .row input[type=text], .row input[type=number], .row select { flex: 1 1 auto; min-width: 0; }
+  .results { border: 1px solid var(--border); border-radius: 6px; max-height: 240px; overflow: auto; margin-bottom: 10px; }
+  .results:empty { display: none; }
+  .result { display: flex; align-items: center; gap: 8px; padding: 6px 8px; cursor: pointer; border-bottom: 1px solid var(--border); }
+  .result:last-child { border-bottom: none; }
+  .result:hover { background: var(--hover); }
+  .result .rname { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .result .rcode { font-family: var(--mono); color: var(--muted); font-size: 12px; }
+  .result .rmarket { font-size: 11px; color: var(--accent); border: 1px solid var(--border); border-radius: 10px; padding: 0 6px; }
+  .results .none { padding: 12px; color: var(--muted); text-align: center; }
+  .manual { display: flex; gap: 6px; }
+  .manual input { flex: 1 1 auto; }
+  .cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 4px 10px; margin: 2px 0 12px; }
+  .cols label { display: flex; align-items: center; gap: 5px; color: var(--fg); width: auto; }
+  .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+  .manage-row { display: flex; align-items: center; gap: 6px; padding: 4px 2px; border-bottom: 1px solid var(--border); }
+  .manage-row .mname { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .manage-row .mcode { font-family: var(--mono); color: var(--muted); font-size: 12px; }
+  .ctx { position: fixed; z-index: 30; min-width: 160px; background: var(--elevated); border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 10px 30px rgba(0,0,0,.4); padding: 4px; }
+  .ctx button { display: block; width: 100%; text-align: left; border: none; background: transparent; padding: 5px 8px; border-radius: 4px; }
+  .ctx button:hover { background: var(--hover); }
+  .ctx button.danger { color: var(--danger); }
+  #toasts { position: fixed; left: 50%; bottom: 44px; transform: translateX(-50%); z-index: 40; display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; }
+  .toast { background: var(--elevated); border: 1px solid var(--border); border-radius: 6px; padding: 6px 12px; box-shadow: 0 8px 24px rgba(0,0,0,.35); max-width: 80vw; }
+  .toast.error { border-color: var(--danger); color: var(--danger); }
+  .muted { color: var(--muted); }
+</style>
+</head>
+<body class="red-up">
+  <div class="bar">
+    <button id="btn-refresh" class="icon" title="立即刷新">↻</button>
+    <button id="btn-pause" class="icon" title="暂停 / 继续自动刷新">⏸</button>
+    <button id="btn-add" title="添加自选">＋ 添加</button>
+    <button id="btn-manage" title="管理自选">管理</button>
+    <button id="btn-settings" class="icon" title="设置">⚙</button>
+    <span class="grow"></span>
+    <span id="auto-hint" class="hint"></span>
+  </div>
+
+  <div class="wrap" id="wrap">
+    <table>
+      <thead><tr id="head"></tr></thead>
+      <tbody id="body"></tbody>
+    </table>
+    <div id="empty" class="empty" hidden>
+      暂无自选股<br>
+      点上方「＋ 添加」搜索代码、名称或拼音
+    </div>
+  </div>
+
+  <div class="foot">
+    <span id="count">0 只</span>
+    <span class="muted">·</span>
+    <span id="last">—</span>
+    <span class="grow"></span>
+    <span id="err" class="err"></span>
+  </div>
+
+  <div id="overlays"></div>
+  <div id="toasts"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var I18N = {
+    zh: {
+      add: "添加", manage: "管理", refreshTitle: "立即刷新", pauseTitle: "暂停 / 继续自动刷新",
+      settingsTitle: "设置", addTitle: "添加自选", manageTitle: "管理自选",
+      emptyTitle: "暂无自选股", emptyHint: "点上方「＋ 添加」搜索代码、名称或拼音",
+      countSuffix: "只", updated: "更新", quoteFailed: "行情失败：", paused: "已暂停",
+      everyN: "每 {0} 秒刷新",
+      colCode: "代码", colName: "名称", colPrice: "现价", colChange: "涨跌", colPercent: "涨幅",
+      colOpen: "今开", colPrevClose: "昨收", colHigh: "最高", colLow: "最低", colVolume: "成交量",
+      colAmount: "成交额", colCost: "成本价", colQty: "持仓", colMarketValue: "市值",
+      colProfit: "盈亏", colDailyProfit: "今日盈亏", colUpdatedAt: "更新",
+      searchPlaceholder: "代码 / 名称 / 拼音，如 600519、腾讯、00700、AAPL",
+      manualPlaceholder: "或直接输入代码后回车，如 600519", addButton: "添加",
+      addHint: "支持 A 股、港股、美股；加密货币可在搜索结果中选取。",
+      searching: "搜索中…", noResults: "没有匹配结果", stock: "股票",
+      settingsPanel: "Stocker 设置", dataSource: "数据源", tencent: "腾讯行情", sina: "新浪行情",
+      interval: "刷新间隔", seconds: "秒（1–300）",
+      intervalHint: "1 秒适合短时盯盘；长期挂着建议 3 秒以上，避免请求过于频繁。",
+      colors: "涨跌颜色", redUp: "红涨绿跌", greenUp: "绿涨红跌", noColor: "不着色（纯文字）",
+      language: "界面语言", showPinyin: "股票名称显示拼音",
+      pinyinHint: "仅对中文名称生效；改名后的自定义名称保持不变。",
+      columns: "显示列", cancel: "取消", save: "保存", pickColumn: "至少选择一列",
+      managePanel: "管理自选", clearAll: "清空自选", close: "关闭", noWatchlist: "暂无自选",
+      moveUp: "上移", moveDown: "下移", remove: "移除",
+      setPosition: "设置持仓…", rename: "重命名…", openPage: "打开行情页", removeFromList: "从自选移除",
+      position: "持仓", cost: "成本价", qty: "持仓数量",
+      positionHint: "留空并保存可清除该股票的持仓记录。",
+      renameTitle: "重命名", displayName: "显示名称", renameHint: "留空恢复行情源的名称。",
+      marketAShare: "A股", marketHK: "港股", marketUS: "美股", marketCrypto: "加密"
+    },
+    en: {
+      add: "Add", manage: "Manage", refreshTitle: "Refresh now", pauseTitle: "Pause / resume auto refresh",
+      settingsTitle: "Settings", addTitle: "Add to watchlist", manageTitle: "Manage watchlist",
+      emptyTitle: "No stocks yet", emptyHint: "Click “+ Add” to search by symbol, name or pinyin",
+      countSuffix: "stocks", updated: "Updated", quoteFailed: "Quote failed: ", paused: "Paused",
+      everyN: "Every {0}s",
+      colCode: "Code", colName: "Name", colPrice: "Price", colChange: "Change", colPercent: "Change %",
+      colOpen: "Open", colPrevClose: "Prev close", colHigh: "High", colLow: "Low", colVolume: "Volume",
+      colAmount: "Turnover", colCost: "Cost", colQty: "Qty", colMarketValue: "Value",
+      colProfit: "P&L", colDailyProfit: "Day P&L", colUpdatedAt: "Updated",
+      searchPlaceholder: "Symbol / name / pinyin, e.g. 600519, Tencent, 00700, AAPL",
+      manualPlaceholder: "Or type a symbol and press Enter, e.g. 600519", addButton: "Add",
+      addHint: "A-shares, Hong Kong and US stocks; crypto appears in search results.",
+      searching: "Searching…", noResults: "No matches", stock: "Stock",
+      settingsPanel: "Stocker Settings", dataSource: "Data source", tencent: "Tencent", sina: "Sina",
+      interval: "Refresh interval", seconds: "sec (1–300)",
+      intervalHint: "1s suits active watching; use 3s or more for long sessions.",
+      colors: "Colors", redUp: "Red up, green down", greenUp: "Green up, red down", noColor: "No colors (plain text)",
+      language: "Language", showPinyin: "Show pinyin for names",
+      pinyinHint: "Applies to Chinese names; custom names stay as typed.",
+      columns: "Columns", cancel: "Cancel", save: "Save", pickColumn: "Pick at least one column",
+      managePanel: "Manage watchlist", clearAll: "Clear all", close: "Close", noWatchlist: "No stocks",
+      moveUp: "Move up", moveDown: "Move down", remove: "Remove",
+      setPosition: "Set position…", rename: "Rename…", openPage: "Open quote page", removeFromList: "Remove from watchlist",
+      position: "Position", cost: "Cost", qty: "Quantity",
+      positionHint: "Leave both empty and save to clear the position.",
+      renameTitle: "Rename", displayName: "Display name", renameHint: "Empty restores the source name.",
+      marketAShare: "A-shares", marketHK: "HK", marketUS: "US", marketCrypto: "Crypto"
+    }
+  };
+
+  function t(key) {
+    var lang = S.config.language === "en" ? "en" : "zh";
+    return (I18N[lang] && I18N[lang][key]) || I18N.zh[key] || key;
+  }
+  function tf(key, arg) { return t(key).replace("{0}", String(arg)); }
+
+  var COLUMNS = [
+    { id: "code", labelKey: "colCode", cls: "col-code" },
+    { id: "name", labelKey: "colName", cls: "col-name" },
+    { id: "price", labelKey: "colPrice", numeric: true },
+    { id: "change", labelKey: "colChange", numeric: true, colored: true },
+    { id: "percent", labelKey: "colPercent", numeric: true, colored: true },
+    { id: "open", labelKey: "colOpen", numeric: true },
+    { id: "prevClose", labelKey: "colPrevClose", numeric: true },
+    { id: "high", labelKey: "colHigh", numeric: true },
+    { id: "low", labelKey: "colLow", numeric: true },
+    { id: "volume", labelKey: "colVolume", numeric: true },
+    { id: "amount", labelKey: "colAmount", numeric: true },
+    { id: "cost", labelKey: "colCost", numeric: true },
+    { id: "qty", labelKey: "colQty", numeric: true },
+    { id: "marketValue", labelKey: "colMarketValue", numeric: true },
+    { id: "profit", labelKey: "colProfit", numeric: true, colored: true },
+    { id: "dailyProfit", labelKey: "colDailyProfit", numeric: true, colored: true },
+    { id: "updatedAt", labelKey: "colUpdatedAt", numeric: false }
+  ];
+  var COLUMN_BY_ID = {};
+  COLUMNS.forEach(function (c) { COLUMN_BY_ID[c.id] = c; });
+
+  var DEFAULTS = {
+    provider: "tencent",
+    intervalSec: 10,
+    colorPattern: "redUp",
+    columns: ["code", "name", "price", "percent", "change"],
+    sort: null,
+    language: "zh",
+    pinyinNames: false
+  };
+
+  var S = {
+    rows: [],
+    config: clone(DEFAULTS),
+    positions: {},
+    selected: new Set(),
+    busy: false,
+    paused: false,
+    timer: null,
+    lastAt: null,
+    error: "",
+    panel: null,
+    ctx: null,
+    suggestSeq: 0
+  };
+
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  // ---------------------------------------------------------------- bridge
+  var bridge = null;
+  function connectBridge() {
+    if (window.openidea && window.openidea.postMessage) {
+      bridge = window.openidea;
+      if (bridge.onMessage) bridge.onMessage(onMessage);
+      send({ type: "ready" });
+      return true;
+    }
+    return false;
+  }
+  function send(obj) {
+    if (bridge) {
+      try { bridge.postMessage(JSON.stringify(obj)); } catch (e) { /* ignore */ }
+    }
+  }
+
+  function onMessage(text) {
+    var m;
+    try { m = JSON.parse(text); } catch (e) { return; }
+    if (!m || typeof m !== "object") return;
+    if (m.type === "snapshot") applySnapshot(m);
+    else if (m.type === "suggest") renderSuggest(m);
+    else if (m.type === "toast") toast(m.message, m.level);
+    else if (m.type === "ui") { openAction(m.action); send({ type: "ui-ack" }); }
+  }
+
+  function applySnapshot(m) {
+    S.rows = Array.isArray(m.rows) ? m.rows : [];
+    var cfg = m.config || {};
+    S.config = {
+      provider: cfg.provider === "sina" ? "sina" : "tencent",
+      intervalSec: clampInt(cfg.intervalSec, 1, 300, 10),
+      colorPattern: cfg.colorPattern === "greenUp" ? "greenUp" : (cfg.colorPattern === "none" ? "none" : "redUp"),
+      columns: Array.isArray(cfg.columns) && cfg.columns.length ? cfg.columns.filter(function (c) { return COLUMN_BY_ID[c]; }) : clone(DEFAULTS.columns),
+      sort: cfg.sort && COLUMN_BY_ID[cfg.sort.column] ? cfg.sort : null,
+      language: cfg.language === "en" ? "en" : "zh",
+      pinyinNames: cfg.pinyinNames === true
+    };
+    if (!S.config.columns.length) S.config.columns = clone(DEFAULTS.columns);
+    S.positions = m.positions && typeof m.positions === "object" ? m.positions : {};
+    S.error = m.error || "";
+    S.busy = false;
+    S.lastAt = new Date();
+    if (m.message) toast(m.message, "info");
+    document.body.className = S.config.colorPattern === "greenUp" ? "green-up" : (S.config.colorPattern === "none" ? "no-color" : "red-up");
+    applyLanguage();
+    pruneSelection();
+    render();
+    restartTimer();
+  }
+
+  function applyLanguage() {
+    document.documentElement.lang = S.config.language === "en" ? "en" : "zh-CN";
+    $("btn-refresh").title = t("refreshTitle");
+    $("btn-pause").title = t("pauseTitle");
+    $("btn-add").title = t("addTitle");
+    $("btn-manage").title = t("manageTitle");
+    $("btn-settings").title = t("settingsTitle");
+    $("btn-add").textContent = "＋ " + t("add");
+    $("btn-manage").textContent = t("manage");
+    $("empty").innerHTML = esc(t("emptyTitle")) + "<br>" + esc(t("emptyHint"));
+  }
+
+  function displayName(row) {
+    if (!row) return "";
+    if (row.customName) return row.customName;
+    if (S.config.pinyinNames && row.pinyinName) return row.pinyinName;
+    return row.name || row.code || "";
+  }
+
+  function pruneSelection() {
+    var live = new Set(S.rows.map(function (r) { return r.symbol; }));
+    Array.from(S.selected).forEach(function (s) { if (!live.has(s)) S.selected.delete(s); });
+  }
+
+  function restartTimer() {
+    if (S.timer) clearInterval(S.timer);
+    S.timer = null;
+    var secs = S.config.intervalSec || 10;
+    if (S.paused) {
+      $("auto-hint").textContent = t("paused");
+      $("btn-pause").textContent = "▶";
+      return;
+    }
+    $("auto-hint").textContent = tf("everyN", secs);
+    $("btn-pause").textContent = "⏸";
+    S.timer = setInterval(function () {
+      // Do not poll while the panel is hidden or the IDE window is in the background.
+      if (document.hidden || document.documentElement.clientWidth === 0) return;
+      if (!S.busy && S.rows.length) refresh();
+    }, secs * 1000);
+  }
+
+  function refresh() {
+    if (S.busy) return;
+    S.busy = true;
+    $("btn-refresh").disabled = true;
+    send({ type: "refresh" });
+    setTimeout(function () {
+      if (S.busy) { S.busy = false; $("btn-refresh").disabled = false; }
+    }, 7000);
+  }
+
+  function clampInt(v, min, max, fallback) {
+    var n = parseInt(v, 10);
+    if (!isFinite(n)) n = fallback;
+    return Math.max(min, Math.min(max, n));
+  }
+
+  // ---------------------------------------------------------------- format
+  function isNum(v) { return typeof v === "number" && isFinite(v); }
+  function fmtPrice(v) { return isNum(v) ? v.toFixed(2) : "—"; }
+  function fmtSigned(v, digits) {
+    if (!isNum(v)) return "—";
+    var s = v.toFixed(digits == null ? 2 : digits);
+    return v > 0 ? "+" + s : s;
+  }
+  function fmtPercent(v) { return isNum(v) ? fmtSigned(v, 2) + "%" : "—"; }
+  function big(v, unit) {
+    if (!isNum(v)) return "—";
+    var a = Math.abs(v);
+    if (S.config.language === "en") {
+      if (a >= 1e9) return (v / 1e9).toFixed(2) + "B";
+      if (a >= 1e6) return (v / 1e6).toFixed(2) + "M";
+      if (a >= 1e3) return (v / 1e3).toFixed(2) + "K";
+      return v.toFixed(0);
+    }
+    if (a >= 1e8) return (v / 1e8).toFixed(2) + "亿" + unit;
+    if (a >= 1e4) return (v / 1e4).toFixed(2) + "万" + unit;
+    return v.toFixed(0) + unit;
+  }
+  function fmtVolume(v) { return big(v, ""); }
+  function fmtAmount(v) { return big(v, ""); }
+  function fmtTime(v) {
+    if (!v) return "—";
+    var s = String(v);
+    var m = s.match(/(\d{2}:\d{2}(:\d{2})?)$/);
+    return m ? m[1] : s;
+  }
+
+  function positionOf(symbol) {
+    var p = S.positions[symbol];
+    return p && isNum(Number(p.qty)) && Number(p.qty) > 0 ? { cost: Number(p.cost) || 0, qty: Number(p.qty) } : null;
+  }
+
+  function cellValue(row, id) {
+    var pos = positionOf(row.symbol);
+    var price = isNum(row.price) ? row.price : null;
+    switch (id) {
+      case "price": return fmtPrice(row.price);
+      case "change": return fmtSigned(row.change, 2);
+      case "percent": return fmtPercent(row.percent);
+      case "open":
+      case "prevClose":
+      case "high":
+      case "low": return fmtPrice(row[id]);
+      case "volume": return fmtVolume(row.volume);
+      case "amount": return fmtAmount(row.amount);
+      case "updatedAt": return fmtTime(row.updatedAt);
+      case "name": return displayName(row);
+      case "cost": return pos ? fmtPrice(pos.cost) : "—";
+      case "qty": return pos ? String(pos.qty) : "—";
+      case "marketValue": return pos && price != null ? fmtPrice(price * pos.qty) : "—";
+      case "profit": return pos && price != null ? fmtSigned((price - pos.cost) * pos.qty, 2) : "—";
+      case "dailyProfit": return pos && price != null && isNum(row.prevClose) ? fmtSigned((price - row.prevClose) * pos.qty, 2) : "—";
+      default: return row[id] == null ? "—" : String(row[id]);
+    }
+  }
+
+  function colorOf(row, id) {
+    var v = null;
+    if (id === "change") v = row.change;
+    else if (id === "percent") v = row.percent;
+    else if (id === "profit") {
+      var p = positionOf(row.symbol);
+      v = p && isNum(row.price) ? (row.price - p.cost) : null;
+    } else if (id === "dailyProfit") {
+      var q = positionOf(row.symbol);
+      v = q && isNum(row.price) && isNum(row.prevClose) ? (row.price - row.prevClose) : null;
+    }
+    if (!isNum(v) || v === 0) return "flat";
+    return v > 0 ? "up" : "down";
+  }
+
+  // ---------------------------------------------------------------- sorting
+  function sortValue(row, id) {
+    if (id === "marketValue") { var p = positionOf(row.symbol); return p && isNum(row.price) ? row.price * p.qty : null; }
+    if (id === "profit") { var a = positionOf(row.symbol); return a && isNum(row.price) ? (row.price - a.cost) * a.qty : null; }
+    if (id === "dailyProfit") { var b = positionOf(row.symbol); return b && isNum(row.price) && isNum(row.prevClose) ? (row.price - row.prevClose) * b.qty : null; }
+    if (id === "cost") { var c = positionOf(row.symbol); return c ? c.cost : null; }
+    if (id === "qty") { var d = positionOf(row.symbol); return d ? d.qty : null; }
+    if (id === "code") return row.code || "";
+    if (id === "name") return displayName(row);
+    if (id === "updatedAt") return row.updatedAt || "";
+    return isNum(row[id]) ? row[id] : null;
+  }
+
+  function displayRows() {
+    var rows = S.rows.slice();
+    var sort = S.config.sort;
+    if (!sort) return rows;
+    var id = sort.column, dir = sort.desc ? -1 : 1;
+    rows.sort(function (x, y) {
+      var a = sortValue(x, id), b = sortValue(y, id);
+      if (a == null && b == null) return 0;
+      if (a == null) return 1;
+      if (b == null) return -1;
+      if (typeof a === "number" && typeof b === "number") return (a - b) * dir;
+      return String(a).localeCompare(String(b), "zh-CN") * dir;
+    });
+    return rows;
+  }
+
+  // ---------------------------------------------------------------- render
+  function render() {
+    renderHead();
+    renderBody();
+    renderFoot();
+  }
+
+  function visibleColumns() {
+    var ids = S.config.columns && S.config.columns.length ? S.config.columns : DEFAULTS.columns;
+    return ids.map(function (id) { return COLUMN_BY_ID[id]; }).filter(Boolean);
+  }
+
+  function renderHead() {
+    var head = $("head");
+    head.textContent = "";
+    var sort = S.config.sort;
+    visibleColumns().forEach(function (col) {
+      var th = document.createElement("th");
+      th.textContent = t(col.labelKey);
+      if (col.cls) th.className = col.cls;
+      if (col.numeric) th.style.textAlign = "right";
+      if (sort && sort.column === col.id) {
+        var arrow = document.createElement("span");
+        arrow.className = "arrow";
+        arrow.textContent = sort.desc ? "▼" : "▲";
+        th.appendChild(arrow);
+      }
+      th.onclick = function () { cycleSort(col.id); };
+      head.appendChild(th);
+    });
+  }
+
+  function cycleSort(id) {
+    var cur = S.config.sort;
+    var next;
+    if (!cur || cur.column !== id) next = { column: id, desc: false };
+    else if (!cur.desc) next = { column: id, desc: true };
+    else next = null;
+    S.config.sort = next;
+    send(next ? { type: "sort", column: id, desc: next.desc } : { type: "sort", column: null });
+    render();
+  }
+
+  function renderBody() {
+    var body = $("body");
+    body.textContent = "";
+    var rows = displayRows();
+    var cols = visibleColumns();
+    $("empty").hidden = rows.length > 0;
+    var frag = document.createDocumentFragment();
+    rows.forEach(function (row) {
+      var tr = document.createElement("tr");
+      tr.dataset.symbol = row.symbol;
+      if (S.selected.has(row.symbol)) tr.className = "sel";
+      cols.forEach(function (col) {
+        var td = document.createElement("td");
+        if (col.cls) td.className = col.cls;
+        td.textContent = cellValue(row, col.id);
+        if (col.colored) {
+          var cls = colorOf(row, col.id);
+          if (cls !== "flat") td.classList.add(cls);
+        }
+        tr.appendChild(td);
+      });
+      tr.onclick = function (e) { onRowClick(e, row.symbol); };
+      tr.ondblclick = function () { send({ type: "open", symbol: row.symbol }); };
+      tr.oncontextmenu = function (e) { e.preventDefault(); openContext(e, row.symbol); };
+      frag.appendChild(tr);
+    });
+    body.appendChild(frag);
+  }
+
+  function renderFoot() {
+    var rows = S.rows;
+    $("count").textContent = rows.length + " " + t("countSuffix");
+    $("last").textContent = S.lastAt ? t("updated") + " " + S.lastAt.toLocaleTimeString([], { hour12: false }) : "—";
+    $("err").textContent = S.error ? t("quoteFailed") + S.error : "";
+  }
+
+  function onRowClick(e, symbol) {
+    closeContext();
+    if (e.ctrlKey || e.metaKey) {
+      if (S.selected.has(symbol)) S.selected.delete(symbol); else S.selected.add(symbol);
+    } else if (e.shiftKey && S.selected.size) {
+      var rows = displayRows();
+      var ids = rows.map(function (r) { return r.symbol; });
+      var anchor = Array.from(S.selected).pop();
+      var a = ids.indexOf(anchor), b = ids.indexOf(symbol);
+      if (a >= 0 && b >= 0) {
+        S.selected.clear();
+        for (var i = Math.min(a, b); i <= Math.max(a, b); i++) S.selected.add(ids[i]);
+      }
+    } else {
+      S.selected.clear();
+      S.selected.add(symbol);
+    }
+    renderBody();
+  }
+
+  // ---------------------------------------------------------------- actions
+  function openAction(action) {
+    if (action === "add") openAdd();
+    else if (action === "settings") openSettings();
+    else if (action === "manage") openManage();
+  }
+
+  function openAdd() {
+    closePanel();
+    S.suggestSeq++;
+    var html =
+      '<div class="backdrop"><div class="panel">' +
+        '<div class="panel-head"><span class="grow">' + esc(t("addTitle")) + '</span><button class="icon" data-close>✕</button></div>' +
+        '<div class="panel-body">' +
+          '<div class="row"><input type="text" id="add-q" placeholder="' + esc(t("searchPlaceholder")) + '" autocomplete="off"></div>' +
+          '<div class="results" id="add-results"></div>' +
+          '<div class="manual"><input type="text" id="add-manual" placeholder="' + esc(t("manualPlaceholder")) + '" autocomplete="off"><button id="add-manual-btn" class="primary">' + esc(t("addButton")) + '</button></div>' +
+          '<div class="muted" style="margin-top:8px;font-size:12px">' + esc(t("addHint")) + '</div>' +
+        '</div>' +
+      '</div></div>';
+    mount(html);
+    var q = $("add-q");
+    q.focus();
+    var timer = null;
+    q.oninput = function () {
+      clearTimeout(timer);
+      var text = q.value.trim();
+      if (!text) { $("add-results").textContent = ""; return; }
+      timer = setTimeout(function () { search(text); }, 250);
+    };
+    q.onkeydown = function (e) {
+      if (e.key === "Enter") { clearTimeout(timer); search(q.value.trim()); }
+    };
+    $("add-manual").onkeydown = function (e) { if (e.key === "Enter") addManual(); };
+    $("add-manual-btn").onclick = addManual;
+    S.panel = { kind: "add" };
+  }
+
+  function search(text) {
+    if (!text) return;
+    var seq = ++S.suggestSeq;
+    var box = $("add-results");
+    if (box) box.innerHTML = '<div class="none">' + esc(t("searching")) + '</div>';
+    send({ type: "search", query: text });
+    setTimeout(function () {
+      var b = $("add-results");
+      if (seq === S.suggestSeq && b && b.querySelector(".none")) b.innerHTML = '<div class="none">' + esc(t("noResults")) + '</div>';
+    }, 5000);
+  }
+
+  function renderSuggest(m) {
+    if (S.panel && S.panel.kind !== "add") return;
+    if (String(m.query || "") !== String(($("add-q") || {}).value || "").trim()) return;
+    var box = $("add-results");
+    if (!box) return;
+    var items = Array.isArray(m.items) ? m.items : [];
+    if (!items.length) { box.innerHTML = '<div class="none">' + esc(t("noResults")) + '</div>'; return; }
+    box.textContent = "";
+    items.forEach(function (item) {
+      var div = document.createElement("div");
+      div.className = "result";
+      div.innerHTML = '<span class="rname">' + esc(item.name) + '</span>' +
+                      '<span class="rcode">' + esc(item.code) + '</span>' +
+                      '<span class="rmarket">' + marketLabel(item.market) + '</span>';
+      div.onclick = function () {
+        send({ type: "add", symbol: item.symbol, name: item.name });
+        closePanel();
+      };
+      box.appendChild(div);
+    });
+  }
+
+  function addManual() {
+    var input = $("add-manual");
+    var text = (input.value || "").trim();
+    if (!text) return;
+    send({ type: "add", input: text });
+    closePanel();
+  }
+
+  function marketLabel(m) {
+    return { AShare: t("marketAShare"), HKStocks: t("marketHK"), USStocks: t("marketUS"), Crypto: t("marketCrypto") }[m] || t("stock");
+  }
+
+  function openSettings() {
+    closePanel();
+    var cfg = S.config;
+    var colsHtml = COLUMNS.map(function (c) {
+      var checked = cfg.columns.indexOf(c.id) >= 0 ? " checked" : "";
+      return '<label><input type="checkbox" value="' + c.id + '"' + checked + '> ' + esc(t(c.labelKey)) + '</label>';
+    }).join("");
+    var html =
+      '<div class="backdrop"><div class="panel">' +
+        '<div class="panel-head"><span class="grow">' + esc(t("settingsPanel")) + '</span><button class="icon" data-close>✕</button></div>' +
+        '<div class="panel-body">' +
+          '<div class="row"><label>' + esc(t("language")) + '</label><select id="set-language">' +
+            '<option value="zh"' + (cfg.language !== "en" ? " selected" : "") + '>中文</option>' +
+            '<option value="en"' + (cfg.language === "en" ? " selected" : "") + '>English</option>' +
+          '</select></div>' +
+          '<div class="row"><label></label><label style="width:auto;color:var(--fg)"><input type="checkbox" id="set-pinyin"' + (cfg.pinyinNames ? " checked" : "") + '> ' + esc(t("showPinyin")) + '</label></div>' +
+          '<div class="muted" style="margin:-6px 0 10px 92px;font-size:12px">' + esc(t("pinyinHint")) + '</div>' +
+          '<div class="row"><label>' + esc(t("dataSource")) + '</label><select id="set-provider">' +
+            '<option value="tencent"' + (cfg.provider === "tencent" ? " selected" : "") + '>' + esc(t("tencent")) + '</option>' +
+            '<option value="sina"' + (cfg.provider === "sina" ? " selected" : "") + '>' + esc(t("sina")) + '</option>' +
+          '</select></div>' +
+          '<div class="row"><label>' + esc(t("interval")) + '</label><input type="number" id="set-interval" min="1" max="300" value="' + cfg.intervalSec + '"><span class="muted">' + esc(t("seconds")) + '</span></div>' +
+          '<div class="muted" style="margin:-6px 0 10px 92px;font-size:12px">' + esc(t("intervalHint")) + '</div>' +
+          '<div class="row"><label>' + esc(t("colors")) + '</label><select id="set-color">' +
+            '<option value="redUp"' + (cfg.colorPattern === "redUp" ? " selected" : "") + '>' + esc(t("redUp")) + '</option>' +
+            '<option value="greenUp"' + (cfg.colorPattern === "greenUp" ? " selected" : "") + '>' + esc(t("greenUp")) + '</option>' +
+            '<option value="none"' + (cfg.colorPattern === "none" ? " selected" : "") + '>' + esc(t("noColor")) + '</option>' +
+          '</select></div>' +
+          '<div class="row" style="align-items:flex-start"><label>' + esc(t("columns")) + '</label><div class="cols">' + colsHtml + '</div></div>' +
+          '<div class="actions"><button data-close>' + esc(t("cancel")) + '</button><button class="primary" id="set-save">' + esc(t("save")) + '</button></div>' +
+        '</div>' +
+      '</div></div>';
+    mount(html);
+    $("set-language").onchange = function () {
+      if (this.value === "en") $("set-pinyin").checked = true;
+    };
+    $("set-save").onclick = function () {
+      var picked = Array.prototype.slice.call(document.querySelectorAll(".cols input:checked")).map(function (x) { return x.value; });
+      if (!picked.length) { toast(t("pickColumn"), "error"); return; }
+      send({ type: "config", patch: {
+        provider: $("set-provider").value,
+        intervalSec: clampInt($("set-interval").value, 1, 300, 10),
+        colorPattern: $("set-color").value,
+        columns: picked,
+        language: $("set-language").value,
+        pinyinNames: $("set-pinyin").checked
+      }});
+      closePanel();
+    };
+    S.panel = { kind: "settings" };
+  }
+
+  function openManage() {
+    closePanel();
+    var html =
+      '<div class="backdrop"><div class="panel">' +
+        '<div class="panel-head"><span class="grow">' + esc(t("managePanel")) + '</span><button class="icon" data-close>✕</button></div>' +
+        '<div class="panel-body"><div id="manage-list"></div>' +
+          '<div class="actions"><button class="danger" id="manage-clear">' + esc(t("clearAll")) + '</button><button data-close>' + esc(t("close")) + '</button></div>' +
+        '</div>' +
+      '</div></div>';
+    mount(html);
+    renderManage();
+    $("manage-clear").onclick = function () {
+      var symbols = S.rows.map(function (r) { return r.symbol; });
+      if (!symbols.length) return;
+      send({ type: "remove", symbols: symbols });
+      closePanel();
+    };
+    S.panel = { kind: "manage" };
+  }
+
+  function renderManage() {
+    var list = $("manage-list");
+    if (!list) return;
+    list.textContent = "";
+    if (!S.rows.length) { list.innerHTML = '<div class="none muted">' + esc(t("noWatchlist")) + '</div>'; return; }
+    S.rows.forEach(function (row, index) {
+      var div = document.createElement("div");
+      div.className = "manage-row";
+      div.innerHTML = '<span class="mname">' + esc(displayName(row)) + '</span>' +
+                      '<span class="mcode">' + esc(row.code) + '</span>';
+      var up = document.createElement("button");
+      up.className = "icon"; up.textContent = "↑"; up.title = t("moveUp"); up.disabled = index === 0;
+      up.onclick = function () { moveSymbol(index, index - 1); };
+      var down = document.createElement("button");
+      down.className = "icon"; down.textContent = "↓"; down.title = t("moveDown"); down.disabled = index === S.rows.length - 1;
+      down.onclick = function () { moveSymbol(index, index + 1); };
+      var del = document.createElement("button");
+      del.className = "icon"; del.textContent = "✕"; del.title = t("remove");
+      del.onclick = function () { send({ type: "remove", symbols: [row.symbol] }); };
+      div.appendChild(up); div.appendChild(down); div.appendChild(del);
+      list.appendChild(div);
+    });
+  }
+
+  function moveSymbol(from, to) {
+    if (to < 0 || to >= S.rows.length) return;
+    var ids = S.rows.map(function (r) { return r.symbol; });
+    var item = ids.splice(from, 1)[0];
+    ids.splice(to, 0, item);
+    send({ type: "order", symbols: ids });
+  }
+
+  function openContext(e, symbol) {
+    closeContext();
+    var row = S.rows.filter(function (r) { return r.symbol === symbol; })[0] || {};
+    var menu = document.createElement("div");
+    menu.className = "ctx";
+    menu.style.left = e.clientX + "px";
+    menu.style.top = e.clientY + "px";
+    function add(label, fn, danger) {
+      var b = document.createElement("button");
+      b.textContent = label;
+      if (danger) b.className = "danger";
+      b.onclick = function () { closeContext(); fn(); };
+      menu.appendChild(b);
+    }
+    add(t("setPosition"), function () { openPosition(symbol, row); });
+    add(t("rename"), function () { openRename(symbol, row); });
+    add(t("openPage"), function () { send({ type: "open", symbol: symbol }); });
+    add(t("removeFromList"), function () { send({ type: "remove", symbols: [symbol] }); }, true);
+    document.body.appendChild(menu);
+    S.ctx = menu;
+    var rect = menu.getBoundingClientRect();
+    if (rect.right > window.innerWidth) menu.style.left = Math.max(4, window.innerWidth - rect.width - 4) + "px";
+    if (rect.bottom > window.innerHeight) menu.style.top = Math.max(4, window.innerHeight - rect.height - 4) + "px";
+  }
+
+  function closeContext() {
+    if (S.ctx) { S.ctx.remove(); S.ctx = null; }
+  }
+
+  function openPosition(symbol, row) {
+    closeContext();
+    closePanel();
+    var pos = S.positions[symbol] || {};
+    var html =
+      '<div class="backdrop"><div class="panel">' +
+        '<div class="panel-head"><span class="grow">' + esc(t("position")) + ' · ' + esc(displayName(row) || symbol) + '</span><button class="icon" data-close>✕</button></div>' +
+        '<div class="panel-body">' +
+          '<div class="row"><label>' + esc(t("cost")) + '</label><input type="number" id="pos-cost" step="0.001" min="0" value="' + (pos.cost != null ? pos.cost : "") + '" placeholder="0.00"></div>' +
+          '<div class="row"><label>' + esc(t("qty")) + '</label><input type="number" id="pos-qty" step="1" min="0" value="' + (pos.qty != null ? pos.qty : "") + '" placeholder="0"></div>' +
+          '<div class="muted" style="font-size:12px">' + esc(t("positionHint")) + '</div>' +
+          '<div class="actions"><button data-close>' + esc(t("cancel")) + '</button><button class="primary" id="pos-save">' + esc(t("save")) + '</button></div>' +
+        '</div>' +
+      '</div></div>';
+    mount(html);
+    $("pos-cost").focus();
+    $("pos-save").onclick = function () {
+      send({ type: "position", symbol: symbol, cost: $("pos-cost").value, qty: $("pos-qty").value });
+      closePanel();
+    };
+    S.panel = { kind: "position" };
+  }
+
+  function openRename(symbol, row) {
+    closeContext();
+    closePanel();
+    var html =
+      '<div class="backdrop"><div class="panel">' +
+        '<div class="panel-head"><span class="grow">' + esc(t("renameTitle")) + ' · ' + esc(row.code || symbol) + '</span><button class="icon" data-close>✕</button></div>' +
+        '<div class="panel-body">' +
+          '<div class="row"><label>' + esc(t("displayName")) + '</label><input type="text" id="rename-value" value="' + esc(row.customName || "") + '" placeholder="' + esc(row.name || "") + '"></div>' +
+          '<div class="muted" style="font-size:12px">' + esc(t("renameHint")) + '</div>' +
+          '<div class="actions"><button data-close>' + esc(t("cancel")) + '</button><button class="primary" id="rename-save">' + esc(t("save")) + '</button></div>' +
+        '</div>' +
+      '</div></div>';
+    mount(html);
+    $("rename-value").focus();
+    $("rename-save").onclick = function () {
+      send({ type: "rename", symbol: symbol, name: $("rename-value").value });
+      closePanel();
+    };
+    S.panel = { kind: "rename" };
+  }
+
+  // ---------------------------------------------------------------- panel plumbing
+  function mount(html) {
+    var overlays = $("overlays");
+    overlays.innerHTML = html;
+    var close = overlays.querySelector("[data-close]");
+    if (close) close.onclick = closePanel;
+    overlays.querySelectorAll("[data-close]").forEach(function (b) { b.onclick = closePanel; });
+    var backdrop = overlays.querySelector(".backdrop");
+    if (backdrop) backdrop.onmousedown = function (e) { if (e.target === backdrop) closePanel(); };
+    document.addEventListener("keydown", onPanelKey);
+  }
+
+  function onPanelKey(e) {
+    if (e.key === "Escape") { closePanel(); }
+  }
+
+  function closePanel() {
+    $("overlays").innerHTML = "";
+    S.panel = null;
+    document.removeEventListener("keydown", onPanelKey);
+    closeContext();
+  }
+
+  function toast(message, level) {
+    if (!message) return;
+    var el = document.createElement("div");
+    el.className = "toast" + (level === "error" ? " error" : "");
+    el.textContent = message;
+    $("toasts").appendChild(el);
+    setTimeout(function () { el.remove(); }, 2600);
+  }
+
+  // ---------------------------------------------------------------- boot
+  $("btn-refresh").onclick = refresh;
+  $("btn-pause").onclick = function () {
+    S.paused = !S.paused;
+    restartTimer();
+  };
+  $("btn-add").onclick = openAdd;
+  $("btn-manage").onclick = openManage;
+  $("btn-settings").onclick = openSettings;
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "F5") { e.preventDefault(); refresh(); }
+  });
+  document.addEventListener("click", function (e) {
+    if (S.ctx && !S.ctx.contains(e.target)) closeContext();
+  });
+
+  if (!connectBridge()) {
+    var tries = 0;
+    var timer = setInterval(function () {
+      tries++;
+      if (connectBridge() || tries > 60) clearInterval(timer);
+    }, 50);
+  }
+  document.body.className = "red-up";
+})();
+</script>
+</body>
+</html>

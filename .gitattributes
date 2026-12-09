@@ -1,0 +1,10 @@
+# Keep shell scripts LF so `bash build.sh` works after clone on Windows.
+*.sh text eol=lf
+*.rs text eol=lf
+*.toml text eol=lf
+*.md text eol=lf
+*.html text eol=lf
+*.json text eol=lf
+*.wit text eol=lf
+*.gitignore text eol=lf
+*.gitattributes text eol=lf

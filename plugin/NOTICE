@@ -1,0 +1,10 @@
+Stocker for OpenIDEA
+====================
+
+This plugin is a port of Stocker (intellij-investor-dashboard) by Zihan Ma,
+licensed under the Apache License 2.0:
+https://github.com/WhiteVermouth/intellij-investor-dashboard
+
+The OpenIDEA plugin API and the vendored Rust SDK in ../vendor/openidea-plugin
+are from OpenIDEA (https://github.com/l0ng-ai/openidea), also licensed under
+the Apache License 2.0.

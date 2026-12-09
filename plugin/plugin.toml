@@ -1,0 +1,56 @@
+id = "local.stocker"
+name = "Stocker"
+version = "1.2.0"
+description = "A股 / 港股 / 美股自选行情侧边栏（IntelliJ Stocker 的 OpenIDEA 移植版）：实时报价、涨跌与涨幅、今开昨收高低、成交量额、自选搜索、拼音搜、列排序、持仓成本与盈亏、涨跌配色、定时刷新。"
+authors = ["bo.yan", "Port of Stocker by Zihan Ma (Apache-2.0)"]
+license = "Apache-2.0"
+homepage = "https://github.com/WhiteVermouth/intellij-investor-dashboard"
+change-notes = "1.2.0 — 新增中英文界面切换与股票名称拼音显示；保留 1 秒刷新和不着色配色。"
+categories = ["tools"]
+icon = "icon.svg"
+engines.openidea = "^1.22"
+wasm = "dist/plugin.wasm"
+activation = ["on-view:stocker"]
+
+[capabilities]
+required = [
+  "storage",
+  "net:qt.gtimg.cn",
+  "net:smartbox.gtimg.cn",
+  "net:hq.sinajs.cn",
+  "net:suggest3.sinajs.cn",
+]
+
+[capabilities.reasons]
+"storage" = "保存自选股、持仓成本、显示列与刷新设置。"
+"net:qt.gtimg.cn" = "拉取腾讯行情的实时报价；不授权则无法显示价格。"
+"net:smartbox.gtimg.cn" = "在“添加自选”里按代码、名称或拼音搜索股票。"
+"net:hq.sinajs.cn" = "拉取新浪行情报价，作为备用数据源与加密货币行情源。"
+"net:suggest3.sinajs.cn" = "新浪数据源下的股票搜索建议。"
+
+[[contributes.commands]]
+id = "refresh"
+title = "Stocker: 刷新行情"
+category = "Stocker"
+
+[[contributes.commands]]
+id = "add"
+title = "Stocker: 添加自选"
+category = "Stocker"
+
+[[contributes.commands]]
+id = "manage"
+title = "Stocker: 管理自选"
+category = "Stocker"
+
+[[contributes.commands]]
+id = "settings"
+title = "Stocker: 设置"
+category = "Stocker"
+
+[[contributes.views]]
+id = "stocker"
+title = "Stocker"
+location = "left"
+icon = "icon.svg"
+web = "web/index.html"
