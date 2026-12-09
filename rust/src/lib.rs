@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use openidea_plugin::host;
 use openidea_plugin::views::{View, ViewEvent, Viewport, Views};
-use openidea_plugin::{register_plugin, Error, HttpRequest, Invocation, Plugin};
+use openidea_plugin::{register_plugin, Context, Error, HttpRequest, Invocation, LogLevel, Plugin};
 use pinyin::ToPinyin;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -779,6 +779,7 @@ pub struct Stocker {
     quotes: BTreeMap<String, Quote>,
     pending_ui: Option<String>,
     language: String,
+    refresh_count: u64,
 }
 
 impl Stocker {
@@ -873,6 +874,20 @@ impl Stocker {
                     updated_at: String::new(),
                     custom_name: custom,
                 });
+            }
+        }
+        if refresh {
+            self.refresh_count = self.refresh_count.wrapping_add(1);
+            if self.refresh_count == 1 || self.refresh_count % 600 == 0 {
+                host::log(
+                    LogLevel::Info,
+                    &format!(
+                        "stocker: refresh #{} rows={} error={}",
+                        self.refresh_count,
+                        rows.len(),
+                        error.as_deref().unwrap_or("")
+                    ),
+                );
             }
         }
         let config = json!({
@@ -1107,6 +1122,11 @@ impl Stocker {
 }
 
 impl Plugin for Stocker {
+    fn activate(&mut self, _ctx: &Context) -> Result<(), Error> {
+        host::log(LogLevel::Info, "stocker: activated");
+        Ok(())
+    }
+
     fn run_command(&mut self, id: &str, _ctx: &Invocation, _arg: Option<&str>) -> Result<Option<String>, Error> {
         let _ = host::reveal_view(VIEW_ID);
         let state = self.load_state();
