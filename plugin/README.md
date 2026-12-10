@@ -28,6 +28,11 @@ OpenIDEA 版自选行情侧边栏，移植自 IntelliJ 插件 Stocker
 - `net:qt.gtimg.cn`、`net:smartbox.gtimg.cn`（腾讯行情与搜索）
 - `net:hq.sinajs.cn`、`net:suggest3.sinajs.cn`（新浪备用行情与搜索）
 
+## 反馈
+
+- GitHub Issues：https://github.com/13989182073/openidea-stocker/issues
+- 邮箱：luck-one@qq.com
+
 ## 开发
 
 插件核心是 Rust（`rust/`），编译为 `wasm32-wasip2` 组件；界面是纯 HTML/JS。
@@ -37,6 +42,6 @@ OpenIDEA 版自选行情侧边栏，移植自 IntelliJ 插件 Stocker
 ./build.sh          # 跑单元测试 + 构建 wasm 并覆盖 plugin/dist/plugin.wasm
 ```
 
-`plugin/` 通过 `links.json` 链接到 OpenIDEA，修改后 IDE 会自动重载。
+日常使用从插件市场安装；本地开发时把 `plugin/` 写进 `links.json` 链接到 OpenIDEA，修改后 IDE 会自动重载。同一个插件 id 不能同时链接和从市场安装。
 不要在插件核心使用 Python（`componentize-py` 的 CPython 组件有 138 个 core
 instance，超过 OpenIDEA 的 32 上限，会被宿主直接禁用）。

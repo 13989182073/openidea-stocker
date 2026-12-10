@@ -1,11 +1,11 @@
 id = "luckone.stocker"
 name = "Stocker"
-version = "1.3.2"
-description = "A股 / 港股 / 美股自选行情侧边栏（IntelliJ Stocker 的 OpenIDEA 移植版）：实时报价、涨跌与涨幅、今开昨收高低、成交量额、自选搜索、拼音搜、列排序、持仓成本与盈亏、涨跌配色、定时刷新。"
-authors = ["bo.yan", "Port of Stocker by Zihan Ma (Apache-2.0)"]
+version = "1.3.3"
+description = "低调的侧边栏股票行情：自选股（A股 / 港股 / 美股），界面简洁，最快 1秒刷新一次。"
+description-file = "description.md"
+authors = ["luck-one"]
 license = "Apache-2.0"
-homepage = "https://github.com/WhiteVermouth/intellij-investor-dashboard"
-change-notes = "1.3.2 — 修复侧栏图标不可见：描边属性移到子元素并改用宿主单色图标约定（#6C707E → currentColor），未选中/选中、明暗主题均可见。"
+change-notes = "1.3.3 — 简介改为一行并新增中英文概览（description.md / description.en.md）；作者改为 luck-one；新增反馈渠道（GitHub Issues、邮箱）。"
 categories = ["tools"]
 icon = "icon.svg"
 engines.openidea = "^1.22"

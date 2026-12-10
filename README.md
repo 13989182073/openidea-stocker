@@ -31,6 +31,11 @@ OpenIDEA 侧边栏自选行情插件，移植自 IntelliJ 插件 **Stocker**
 不申请 `process:`、`fs.*`、`editor.*`、`ide.commands` 等高风险能力；所有请求仅通过
 HTTPS 访问上述固定域名。
 
+## 反馈
+
+- GitHub Issues：https://github.com/13989182073/openidea-stocker/issues
+- 邮箱：luck-one@qq.com
+
 ## 仓库
 
 - Gitee（主仓库）：https://gitee.com/luck_one/openidea-stocker
@@ -44,7 +49,9 @@ HTTPS 访问上述固定域名。
 ## 仓库结构
 
 ```
-plugin/                 ← 链接给 OpenIDEA 的插件包（plugin.toml + web/ + dist/plugin.wasm）
+plugin/                 ← 插件包（plugin.toml + web/ + dist/plugin.wasm）
+  description.md        ← 插件概览（中文默认）
+  description.en.md     ← 插件概览（英文）
 rust/                   ← 插件核心（Rust，编译为 wasm32-wasip2）
   src/lib.rs            ← 全部核心逻辑：行情、搜索、状态、消息处理
   Cargo.lock            ← 锁定依赖，保证可复现构建
@@ -66,8 +73,9 @@ build.sh                ← 跑测试 + 编译 + 覆盖 plugin/dist/plugin.wasm
 2. `cargo build --release --target wasm32-wasip2`；
 3. 把产物复制到 `plugin/dist/plugin.wasm`。
 
-OpenIDEA 监听 `plugin/` 目录，构建完成后会自动重载插件；如果没生效，在
-`设置 › 插件` 里点 **重启** 或 **从磁盘重新加载**。
+如果 `plugin/` 已链接到 OpenIDEA（见下文“让 OpenIDEA 使用它”），IDE 会监听该目录，
+构建完成后自动重载；没生效时在 `设置 › 插件` 里点 **重启** 或 **从磁盘重新加载**。
+未链接时构建只更新仓库里的产物，需要发版后从市场更新。
 
 ### 新机器第一次构建设置
 
@@ -84,7 +92,16 @@ bash build.sh
 
 ## 让 OpenIDEA 使用它
 
-插件通过 **链接文件夹** 的方式加载，不需要打包、签名或安装：
+两种方式二选一。同一个插件 id 不能同时以两种方式存在，否则从市场安装会被拒绝
+（`a development plugin with id "luckone.stocker" is loaded from …`）。
+
+**日常使用：从插件市场安装**
+
+`设置 › 插件 › 插件市场`，搜索 `Stocker`（或 `股票` / `行情` / `stock`），安装
+`luckone.stocker`，在权限弹窗里点 **允许**。索引每天自动刷新，也可以在齿轮菜单点
+**重新扫描插件**。
+
+**本地开发：链接文件夹**
 
 1. 在 OpenIDEA 的插件目录写入/合并 `links.json`（Windows 默认
    `%APPDATA%\ai.l0ng.openidea\plugins\links.json`）：
@@ -99,8 +116,9 @@ bash build.sh
    **查看权限…** → **允许**（storage + 4 个行情域名）。
 3. 打开左侧 **Stocker** 工具窗口。
 
-权限按文件夹授权，之后改代码、重新构建不会再次要求授权。换机器/换路径时，
-更新 `links.json` 并重新授权即可。
+链接状态下 IDE 监听 `plugin/` 目录，重新构建后自动重载；权限按文件夹授权，不会
+反复弹窗。要回到市场版，先删掉 `links.json` 里的路径（或在插件页取消链接），重新
+打开 `设置 › 插件`，再从市场安装。自选和设置按插件 id 存储，两种方式共用。
 
 ## 重要限制（改代码前必读）
 

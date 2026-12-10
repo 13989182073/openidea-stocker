@@ -8,7 +8,8 @@
 
 - 构建/测试/安装：`bash build.sh`
 - 工具链首次安装：`bash toolchain/setup.sh`
-- 插件已通过 `links.json` 链接到 OpenIDEA，构建后自动重载。
+- 本机默认不链接插件（日常从插件市场安装）；要本地验证先把 `plugin/` 写进
+  `links.json` 链接，链接后构建会自动重载。同一个 id 不能同时链接和从市场安装。
 - 核心必须是 Rust `wasm32-wasip2`；不要用 Python / componentize-py（会超过
   宿主 32 个 core instance 的限制）。
 - 改动完成后更新 `plugin/plugin.toml` 的版本与 `change-notes`。

@@ -48,6 +48,7 @@ Stocker for OpenIDEA 的开发规范。改代码、加功能、排查问题都�
 |------|------|
 | `plugin/plugin.toml` | 插件清单：id、版本、能力、命令、视图、入口 wasm |
 | `plugin/web/index.html` | 全部界面与页面逻辑（含中英文 I18N） |
+| `plugin/description.md`、`plugin/description.en.md` | 插件概览（中文默认 / 英文）；索引里的 `description` 与 `descriptionLocales` |
 | `plugin/dist/plugin.wasm` | 构建产物；OpenIDEA 直接加载它 |
 | `rust/src/lib.rs` | 核心逻辑：行情抓取/解析、搜索、状态、消息处理 |
 | `rust/Cargo.toml` | 依赖与 release 配置 |
@@ -74,8 +75,9 @@ bash build.sh
 2. `cargo build --release --target wasm32-wasip2`
 3. 原子替换 `plugin/dist/plugin.wasm`
 
-OpenIDEA 监听 `plugin/` 目录，构建完会自动重载。没有生效时，让用户到
-`设置 › 插件` 点 **重启** / **从磁盘重新加载**。
+如果 `plugin/` 已链接到 OpenIDEA（`links.json`），IDE 会监听该目录，构建完自动重载；
+没生效时让用户到 `设置 › 插件` 点 **重启** / **从磁盘重新加载**。**本机默认不链接**
+（日常从插件市场安装），要本地验证就先链接；同一个 id 不能同时链接和从市场安装。
 
 **验证要求**：改了审核类逻辑（行情解析、消息处理、配置、搜索）必须补/跑
 `cargo test`；改了界面至少用 `node --check` 检查页面脚本语法。汇报时说清楚
@@ -183,6 +185,11 @@ WebView onMessage → applySnapshot / renderSuggest / toast / ui
 - 核心弹出的 toast（添加成功、错误）在 Rust 的 `tr(zh, en)` 里，改
   `Stocker::tr` 的调用文本。
 - 静态 HTML 里的初始中文只影响首帧，`applyLanguage()` 会在首个快照后覆盖。
+- 插件概览是 `plugin/description.md`（中文默认）和 `plugin/description.en.md`（英文），
+  由清单的 `description-file` 引用；清单里的 `description` 只是简短回退文案。
+- 市场搜索是**不区分大小写的子串匹配**，范围：名称、id、概览（含各语言版本）、作者。
+  改文案时把用户会搜的词原样留在概览里（如 股票、行情、自选、A股、港股、美股、
+  stock、quotes、watchlist）；`A股`、`1秒` 这类词中间不能加空格，否则搜不到。
 
 ### 2. 加一列
 
