@@ -1,5 +1,7 @@
 A discreet stock quotes sidebar for OpenIDEA: a watchlist for A-shares, Hong Kong and US stocks. Minimal UI, refresh as fast as every 1 second.
 
+**Where to find it**: the Stocker tool window on the left (click the trend icon if the sidebar is collapsed). Four benchmark indices sit at the bottom; Add / Manage / Settings are in the toolbar; right-click a row for position, rename or remove. See the GitHub README for a screenshot.
+
 Features:
 
 - Real-time quotes for A-shares, Hong Kong, US stocks and crypto tickers, plus four benchmark indices at the bottom

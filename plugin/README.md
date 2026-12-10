@@ -3,6 +3,10 @@
 OpenIDEA 版自选行情侧边栏，移植自 IntelliJ 插件 Stocker
 （https://github.com/WhiteVermouth/intellij-investor-dashboard，Apache-2.0）。
 
+## 入口
+
+左侧工具窗口 **Stocker**（侧栏折叠时点趋势线图标）。底部是四个大盘指数；顶部有 ＋添加 / 管理 / ⚙设置；右键行可设置持仓、重命名或移除。截图见 GitHub README。
+
 ## 功能
 
 - A 股、港股、美股、加密货币自选行情
