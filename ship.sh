@@ -4,9 +4,10 @@
 # Usage:
 #   bash ship.sh "feat(界面): 新增底部大盘指数条"
 #
-# Steps: build.sh (tests + wasm + install) -> git add -A -> commit -> push main
-# -> fast-forward master -> show status. Aborts before committing if the build
-# or tests fail; never force-pushes.
+# Steps: build.sh (tests + wasm + install) -> git add -A -> commit
+# -> push main/master to every configured remote (origin = Gitee,
+# github = GitHub mirror). Aborts before committing if the build or tests fail;
+# never force-pushes.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -28,11 +29,25 @@ fi
 git commit -m "$MESSAGE" -m "Co-Authored-By: Claude Code <noreply@anthropic.com>"
 COMMIT="$(git rev-parse --short HEAD)"
 
+# HTTP/1.1 is noticeably more reliable for GitHub from mainland China.
+push_remote() {
+  local remote="$1"
+  shift
+  if ! git remote get-url "$remote" >/dev/null 2>&1; then
+    echo "remote $remote not configured, skipped"
+    return 0
+  fi
+  echo "push $remote $*"
+  GIT_TERMINAL_PROMPT=0 git -c http.version=HTTP/1.1 push "$remote" "$@"
+}
+
 echo "[3/4] push main"
-GIT_TERMINAL_PROMPT=0 git push origin main
+push_remote origin main
+push_remote github main
 
 echo "[4/4] sync master (fast-forward)"
-GIT_TERMINAL_PROMPT=0 git push origin main:master
+push_remote origin main:master
+push_remote github main:master
 
 echo "---"
 git log --oneline -1

@@ -15,9 +15,8 @@ Stocker for OpenIDEA 的开发规范。改代码、加功能、排查问题都�
 2. 运行 **`bash ship.sh "<提交信息>"`**。脚本会依次：
    - 跑 `bash build.sh`（单元测试 + 编译 wasm + 安装到 `plugin/dist`）；
    - `git add -A` 并提交；
-   - 推送 `main`；
-   - 把 `main` 快进推送到 `master`（Gitee 默认分支）。
-3. 确认 `git status` 干净，`main` 与 `master` 指向同一个提交。
+   - 推送 `main` 和 `master` 到 **Gitee（origin）** 和 **GitHub（github）** 两个远端。
+3. 确认 `git status` 干净，`main` 与 `master` 在两个远端都指向同一个提交。
 4. 在回复里给出 commit hash、版本号、测试结果和推送结果。
 
 **禁止事项：**
@@ -256,8 +255,10 @@ WebView onMessage → applySnapshot / renderSuggest / toast / ui
   bash build.sh
   git add -A
   git commit -m "<type>(<scope>): <summary>" -m "Co-Authored-By: Claude Code <noreply@anthropic.com>"
-  git push origin main
+  git push origin main          # Gitee
+  git push github main          # GitHub 镜像
   git push origin main:master
+  git push github main:master
   git status --short
   ```
 

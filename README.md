@@ -16,6 +16,13 @@ OpenIDEA 侧边栏自选行情插件，移植自 IntelliJ 插件 **Stocker**
 - **中文 / English 界面**；英文界面可把中文股票名显示为拼音
 - 自选、持仓、设置持久化（插件 storage）
 
+## 仓库
+
+- Gitee（主仓库）：https://gitee.com/luck_one/openidea-stocker
+- GitHub（镜像 / 上架用）：https://github.com/13989182073/openidea-stocker
+
+每次改动通过 `bash ship.sh "..."` 同时推送两边的 `main` 和 `master`。
+
 ## 仓库结构
 
 ```
