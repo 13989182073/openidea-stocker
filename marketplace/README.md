@@ -15,7 +15,7 @@
 | 版本 | 状态 | 包 SHA-256 |
 |---|---|---|
 | 1.3.1 | 已上架（PR #601，维护者 l0ng-ai 审核合并于 2026-12-10 04:10 UTC） | `bce950b06ca5bf6170a4b03d87d8f89f3cc7f45833a1af7b51cb243319ba16ee` |
-| 1.3.2 | 已发版，登记 PR 待维护者合并（修复侧栏图标不可见） | `de744ed145a4d4a48f7c23a273f5a3c8d29e0ecc9145ad7d5236c4d38a952d17` |
+| 1.3.2 | 已发版，登记 PR [#605](https://github.com/l0ng-ai/openidea-plugins/pull/605) 待维护者合并（修复侧栏图标不可见） | `de744ed145a4d4a48f7c23a273f5a3c8d29e0ecc9145ad7d5236c4d38a952d17` |
 
 市场索引：`plugins-index.json` 当前含 `luckone.stocker 1.3.1`（engine `^1.22`，分类 `tools`）。
 
