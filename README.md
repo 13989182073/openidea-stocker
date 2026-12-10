@@ -163,6 +163,17 @@ bash build.sh
 - 常见改动配方（加列、改文案、换数据源、加设置项）
 - 调试方法、版本与提交规范
 
+## 搜索关键词
+
+股票、行情、自选股、A股、港股、美股、加密货币、大盘指数、上证指数、深证成指、
+创业板、科创板、实时行情、K线、持仓、盈亏、涨跌、股票代码、拼音搜索、看盘、
+盯盘、投资、证券、侧边栏、中英文界面。
+
+Stock quotes, stock ticker, watchlist, A-shares, Hong Kong stocks, US stocks,
+crypto, market indices, Shanghai Composite, Shenzhen Component, ChiNext,
+STAR Market, real-time quotes, portfolio, P&L, gainers, losers, pinyin search,
+ticker symbol, investing, trading, sidebar, bilingual.
+
 ## 许可证与出处
 
 - 本插件：Apache-2.0，见 `plugin/LICENSE` 与 `plugin/NOTICE`。

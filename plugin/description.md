@@ -19,3 +19,23 @@
 
 - 移植自 IntelliJ 插件 Stocker（Apache-2.0）
 - 行情来自腾讯、新浪的公开接口，只在插件内显示，不上传任何数据
+
+搜索关键词：股票、行情、自选股、A股、港股、美股、加密货币、大盘指数、上证指数、深证成指、创业板、科创板、实时行情、K线、持仓、盈亏、涨跌、股票代码、拼音搜索、看盘、盯盘、投资、证券、侧边栏、中英文界面。
+
+---
+
+**English**
+
+A discreet stock quotes sidebar for OpenIDEA: a watchlist for A-shares, Hong Kong and US stocks. Minimal UI, refresh as fast as every 1 second.
+
+**Where to find it**: the Stocker tool window on the left (click the trend icon if the sidebar is collapsed). Four benchmark indices sit at the bottom; Add / Manage / Settings are in the toolbar; right-click a row for position, rename or remove. See the GitHub README for a screenshot.
+
+- Real-time quotes for A-shares, Hong Kong, US stocks and crypto tickers, plus four benchmark indices
+- Search by symbol, name or pinyin to add; sortable and custom columns
+- Position cost and P&L
+- Chinese / English UI; configurable red/green colours or no colours
+- Refresh every 1–300 seconds, pausable; polling stops while the panel is in the background
+
+Search keywords: stock quotes, stock ticker, watchlist, A-shares, Hong Kong stocks, US stocks, crypto, market indices, Shanghai Composite, Shenzhen Component, ChiNext, STAR Market, real-time quotes, portfolio, P&L, gainers, losers, pinyin search, ticker symbol, investing, trading, sidebar, bilingual.
+
+Feedback: https://github.com/13989182073/openidea-stocker/issues · luck-one@qq.com
