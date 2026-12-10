@@ -16,6 +16,21 @@ OpenIDEA 侧边栏自选行情插件，移植自 IntelliJ 插件 **Stocker**
 - **中文 / English 界面**；英文界面可把中文股票名显示为拼音
 - 自选、持仓、设置持久化（插件 storage）
 
+## 权限说明
+
+插件只申请以下能力，均为行情展示和本地设置所必需：
+
+| 能力 | 用途 |
+|---|---|
+| `storage` | 保存自选、持仓成本/数量、显示列、刷新间隔、语言等设置；不联网、不读文件 |
+| `net:qt.gtimg.cn` | 腾讯行情报价（A 股 / 港股 / 美股 / 指数），默认数据源 |
+| `net:smartbox.gtimg.cn` | 腾讯股票搜索建议，用于“添加自选”按代码/名称/拼音搜索 |
+| `net:hq.sinajs.cn` | 新浪行情报价，作为腾讯失败时的备用源，以及加密货币行情 |
+| `net:suggest3.sinajs.cn` | 新浪股票搜索建议，配合新浪数据源使用 |
+
+不申请 `process:`、`fs.*`、`editor.*`、`ide.commands` 等高风险能力；所有请求仅通过
+HTTPS 访问上述固定域名。
+
 ## 仓库
 
 - Gitee（主仓库）：https://gitee.com/luck_one/openidea-stocker
