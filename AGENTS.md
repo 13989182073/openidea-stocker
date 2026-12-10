@@ -4,6 +4,37 @@ Stocker for OpenIDEA 的开发规范。改代码、加功能、排查问题都�
 
 ---
 
+## 零、强制规则：改完必须自动提交并推送（MUST）
+
+**这是硬性要求，不是建议。** 任何一次对仓库的改动——代码、界面、图标、配置、文档、
+测试、依赖——在自测通过后，执行改动的 LLM **必须立即**完成下面的闭环，不得停在
+“改完但没提交”“只提交没推送”的状态：
+
+1. 行为有变化时，更新 `plugin/plugin.toml` 的 `version` 与 `change-notes`
+   （语义化版本；`rust/Cargo.toml` / `Cargo.lock` 同步）。
+2. 运行 **`bash ship.sh "<提交信息>"`**。脚本会依次：
+   - 跑 `bash build.sh`（单元测试 + 编译 wasm + 安装到 `plugin/dist`）；
+   - `git add -A` 并提交；
+   - 推送 `main`；
+   - 把 `main` 快进推送到 `master`（Gitee 默认分支）。
+3. 确认 `git status` 干净，`main` 与 `master` 指向同一个提交。
+4. 在回复里给出 commit hash、版本号、测试结果和推送结果。
+
+**禁止事项：**
+
+- 禁止只改文件不提交；
+- 禁止只提交不推送；
+- 禁止只推 `main` 不推 `master`（两边版本会不一致）；
+- 禁止 `git push -f` / 改写已推送的历史；
+- 禁止提交 `rust/target/`、`toolchain/rust|dl|unpacked|cargo-home/`、日志、临时文件；
+- 推送失败（网络/鉴权/远端拒绝）时，**必须立即如实报告**失败原因和本地 commit hash，
+  不得静默重试或假装成功。
+
+**例外**：用户明确说“先别提交/先别推送”时，遵从用户指令，并在回复中说明改动仍在
+工作区、尚未提交。
+
+---
+
 ## 一、项目是什么
 
 - 一个 OpenIDEA 插件：左侧工具窗口显示 A 股 / 港股 / 美股 / 加密货币自选行情。
@@ -204,17 +235,30 @@ WebView onMessage → applySnapshot / renderSuggest / toast / ui
 
 ---
 
-## 七、版本与提交
+## 七、版本与提交（必须闭环）
 
 - 改功能后同步更新 `plugin/plugin.toml` 的 `version` 和 `change-notes`
   （语义化版本：修 bug / 兼容性 → patch，新功能 → minor）。
-- `rust/Cargo.toml` 的版本可以同步更新，也可保持一致。
+- `rust/Cargo.toml` 的版本同步更新；`Cargo.lock` 随构建更新并一起提交。
+- 纯文档/注释改动不强制升版本，但仍要提交并推送。
 - 提交信息用 Conventional Commits，中文描述，例如：
 
   ```
   feat(界面): 新增英文界面与股票名称拼音显示
   fix(行情): 修复港股名称在腾讯源下解析错位
   docs(开发): 补充 AI 改动指南与工具链安装步骤
+  ```
+
+- **统一用 `bash ship.sh "<提交信息>"` 完成构建、测试、提交、推送**。
+  它等价于下面这组命令，不要漏掉任何一步：
+
+  ```bash
+  bash build.sh
+  git add -A
+  git commit -m "<type>(<scope>): <summary>" -m "Co-Authored-By: Claude Code <noreply@anthropic.com>"
+  git push origin main
+  git push origin main:master
+  git status --short
   ```
 
 - 不要提交：`rust/target/`、`toolchain/rust|dl|unpacked|cargo-home/`、
@@ -232,3 +276,5 @@ WebView onMessage → applySnapshot / renderSuggest / toast / ui
 5. 汇报必须如实：改了什么、跑了什么、结果如何、哪里没验证。
 6. 不要改 `vendor/openidea-plugin/`，除非明确要求升级 SDK。
 7. 不要引入 Python、Node 运行时到插件核心；核心只能是 Rust wasm。
+8. **改完必须 `bash ship.sh "..."` 自动提交并推送 main + master**；
+   不允许把改动留在工作区或只提交不推送。推送失败要如实报告。

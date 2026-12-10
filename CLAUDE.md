@@ -12,3 +12,5 @@
 - 核心必须是 Rust `wasm32-wasip2`；不要用 Python / componentize-py（会超过
   宿主 32 个 core instance 的限制）。
 - 改动完成后更新 `plugin/plugin.toml` 的版本与 `change-notes`。
+- **改完必须执行 `bash ship.sh "<提交信息>"`**：自动构建、测试、提交，
+  并推送 `main` 与 `master`。不允许只改不提交、只提交不推送。推送失败要如实报告。
