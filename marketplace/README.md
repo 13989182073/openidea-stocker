@@ -1,0 +1,71 @@
+# 上架 OpenIDEA 社区插件市场
+
+提交入口是社区登记仓库：
+
+**https://github.com/l0ng-ai/openidea-plugins**
+
+`https://github.com/l0ng-ai/openidea/releases/latest/download/plugins-index.json`
+是聚合后的市场索引，不能直接提交；登记仓库合并后，OpenIDEA 的 workflow 会在一小时内
+把它并入这个 `plugins-index.json`。
+
+本目录里的两个 TOML 是提交模板，复制到登记仓库的对应路径即可。
+
+## 当前发布信息
+
+| 项目 | 值 |
+|---|---|
+| 发布者 id | `luckone` |
+| 插件 id | `luckone.stocker` |
+| 版本 | `1.3.1` |
+| 源码仓库 | https://github.com/13989182073/openidea-stocker |
+| 发布者公钥 | `FaOwDApgJcbT5VJTvbi1K+z9SQAN1mSZNZacpigV+8A=` |
+| 私钥文件 | `.secrets/luckone.key`（**只在本地，已 gitignore**） |
+
+## 一次性准备
+
+1. **备份私钥**。`.secrets/luckone.key` 是 44 字符的 base64 Ed25519 seed。
+   拿到它的人就能以 `luckone` 身份发布插件。不要提交、不要发到聊天里。
+   建议复制到密码管理器或离线介质。
+2. **配置 GitHub Actions secret**。在 GitHub 仓库
+   `13989182073/openidea-stocker` → Settings → Secrets and variables → Actions →
+   New repository secret：
+   - Name: `PUBLISHER_KEY`
+   - Secret: `.secrets/luckone.key` 的完整内容（不要带换行）
+
+## 发布一个版本
+
+1. 更新 `plugin/plugin.toml` 的 `version` 和 `change-notes`，跑 `bash ship.sh` 提交推送。
+2. 打 tag 并推到 GitHub（tag 必须与 `plugin.toml` 的 version 一致）：
+
+   ```bash
+   git tag v1.3.1
+   git push origin v1.3.1
+   git push github v1.3.1
+   ```
+
+3. GitHub Actions 的 `release` workflow 会自动：
+   - 在 ubuntu 上跑单元测试、编译 `wasm32-wasip2`；
+   - 下载官方 Linux 版 `openidea-plugin`；
+   - 用 `PUBLISHER_KEY` 运行 `openidea-plugin pack --publisher luckone` 签名；
+   - 创建 GitHub Release，上传 `.oiplugin` 和 `SHA256SUMS.txt`。
+4. 在 Release 页面确认附件，记下 `.oiplugin` 的 SHA-256。
+
+## 提交到社区登记仓库
+
+1. Fork `https://github.com/l0ng-ai/openidea-plugins`。
+2. 复制本目录的 `publishers/luckone.toml` 到登记仓库的 `publishers/luckone.toml`。
+3. 复制 `plugins/luckone.stocker.toml` 到 `plugins/luckone.stocker.toml`，
+   把 `sha256` 改成 Release 里 `SHA256SUMS.txt` 的值。
+4. 提 PR。首次上架会由维护者审核源码、许可证和申请的权限：
+   - `storage`：保存自选、持仓和设置；
+   - `net:qt.gtimg.cn` / `net:smartbox.gtimg.cn`：腾讯行情与股票搜索；
+   - `net:hq.sinajs.cn` / `net:suggest3.sinajs.cn`：新浪备用行情/搜索与加密货币。
+5. CI 会下载包、校验 SHA-256、运行 `openidea-plugin check` 并用发布者公钥验签；
+   合并后一小时内进入默认市场。
+
+## 注意
+
+- `owners` 必须是 **GitHub 账号**（当前 `13989182073`），不是发布者 id `luckone`。
+- 包必须由公开源码构建；本仓库的 `plugin/dist/plugin.wasm` 来自 `rust/`。
+- 不要提交 `.secrets/`、`publisher.key` 或任何私钥。
+- 更换密钥时先用旧密钥背书新密钥，再更新 `keys`；丢失私钥只能申请吊销。

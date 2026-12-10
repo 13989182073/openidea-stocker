@@ -102,6 +102,12 @@ bash build.sh
 - 插件运行在受限 wasm 环境：单次调用 5 秒超时、256 MiB 内存、无文件/网络/
   环境变量直连。
 
+## 上架插件市场
+
+插件市场通过社区登记仓库 `l0ng-ai/openidea-plugins` 上架，当前已改为发布者 id
+`luckone.stocker`，并附带 GitHub Actions 自动签名/发版流程。完整步骤、私钥配置和
+登记文件模板见 **[marketplace/README.md](marketplace/README.md)**。
+
 ## 开发说明
 
 给 AI 或新同事的详细改动指南见 **[AGENTS.md](AGENTS.md)**（Claude Code 通过

@@ -1,0 +1,6 @@
+repository = "https://github.com/13989182073/openidea-stocker"
+
+[[versions]]
+version = "1.3.1"
+package = "https://github.com/13989182073/openidea-stocker/releases/download/v1.3.1/luckone.stocker-1.3.1.oiplugin"
+sha256 = "REPLACE_WITH_SHA256_AFTER_RELEASE"

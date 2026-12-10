@@ -13,3 +13,6 @@ inline_check.js
 zh_left.txt
 .DS_Store
 Thumbs.db
+
+# Publisher private key (never commit)
+.secrets/
