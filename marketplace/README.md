@@ -14,10 +14,13 @@
 
 | 版本 | 状态 | 包 SHA-256 |
 |---|---|---|
-| 1.3.1 | 已上架（PR #601，维护者 l0ng-ai 审核合并于 2026-12-10 04:10 UTC） | `bce950b06ca5bf6170a4b03d87d8f89f3cc7f45833a1af7b51cb243319ba16ee` |
-| 1.3.2 | 已发版，登记 PR [#605](https://github.com/l0ng-ai/openidea-plugins/pull/605) 待维护者合并（修复侧栏图标不可见） | `de744ed145a4d4a48f7c23a273f5a3c8d29e0ecc9145ad7d5236c4d38a952d17` |
+| 1.3.1 | 已上架（PR [#601](https://github.com/l0ng-ai/openidea-plugins/pull/601)，维护者 l0ng-ai 合并于 2026-12-10 04:10 UTC） | `bce950b06ca5bf6170a4b03d87d8f89f3cc7f45833a1af7b51cb243319ba16ee` |
+| 1.3.2 | 登记 PR [#605](https://github.com/l0ng-ai/openidea-plugins/pull/605) 已由维护者合并于 2026-12-10 06:10 UTC（修复侧栏图标不可见） | `de744ed145a4d4a48f7c23a273f5a3c8d29e0ecc9145ad7d5236c4d38a952d17` |
+| 1.3.3 | 已发版，登记 PR [#608](https://github.com/l0ng-ai/openidea-plugins/pull/608) 待维护者合并（简介改版、中英文概览、反馈渠道） | `17ab7a7a0d4d6029af8c7fe3f38ab04bdd9e634c5e3467b4dda327aad6549835` |
 
-市场索引：`plugins-index.json` 当前含 `luckone.stocker 1.3.1`（engine `^1.22`，分类 `tools`）。
+登记仓库合并后会重建它自己的 `index.json`，OpenIDEA 的 workflow 再于一小时内并入
+`plugins-index.json`；IDE 每天读一次索引，也可以在 `设置 › 插件` 的齿轮菜单点
+**重新扫描插件**。
 
 后续发版只需要：改 `plugin.toml` 版本 → `bash ship.sh` → 打 tag 推送 → 向登记仓库提一个追加
 `[[versions]]` 的 PR（见下文“提交到社区登记仓库”）。旧版本条目要保留，IDE 会给老版本
@@ -29,7 +32,7 @@ OpenIDEA 选它能加载的最新版本。
 |---|---|
 | 发布者 id | `luckone` |
 | 插件 id | `luckone.stocker` |
-| 版本 | `1.3.2` |
+| 版本 | `1.3.3` |
 | 源码仓库 | https://github.com/13989182073/openidea-stocker |
 | 发布者公钥 | `FaOwDApgJcbT5VJTvbi1K+z9SQAN1mSZNZacpigV+8A=` |
 | 私钥文件 | `.secrets/luckone.key`（**只在本地，已 gitignore**） |
