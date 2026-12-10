@@ -39,7 +39,7 @@ jobs:
           PUBLISHER_KEY: ${{ secrets.PUBLISHER_KEY }}
         run: |
           test -n "$PUBLISHER_KEY"
-          printf '%s' "$PUBLISHER_KEY" > publisher.key
+          printf '%s' "$PUBLISHER_KEY" | tr -d '[:space:]' > publisher.key
           VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' plugin/plugin.toml | head -1)"
           mkdir -p dist
           ./openidea-plugin pack plugin --key publisher.key --publisher luckone \
