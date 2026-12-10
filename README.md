@@ -165,13 +165,15 @@ bash build.sh
 
 ## 搜索关键词
 
-股票、行情、自选股、A股、港股、美股、加密货币、大盘指数、上证指数、深证成指、
-创业板、科创板、实时行情、K线、持仓、盈亏、涨跌、股票代码、拼音搜索、看盘、
-盯盘、投资、证券、侧边栏、中英文界面。
+股票、股市、股市行情、股票行情、股票市场、证券市场、炒股、股民、行情、自选股、
+A股、港股、美股、加密货币、大盘指数、上证指数、深证成指、创业板、科创板、
+实时行情、K线、持仓、盈亏、涨跌、股票代码、拼音搜索、看盘、盯盘、投资、证券、
+侧边栏、中英文界面。
 
-Stock quotes, stock ticker, watchlist, A-shares, Hong Kong stocks, US stocks,
-crypto, market indices, Shanghai Composite, Shenzhen Component, ChiNext,
-STAR Market, real-time quotes, portfolio, P&L, gainers, losers, pinyin search,
+Stock quotes, stock market, stock ticker, equities, shares, stock trading,
+stock investor, watchlist, A-shares, Hong Kong stocks, US stocks, crypto,
+market indices, Shanghai Composite, Shenzhen Component, ChiNext, STAR Market,
+real-time quotes, portfolio, P&L, gainers, losers, pinyin search,
 ticker symbol, investing, trading, sidebar, bilingual.
 
 ## 许可证与出处

@@ -15,7 +15,7 @@ Feedback:
 - GitHub Issues: https://github.com/13989182073/openidea-stocker/issues
 - Email: luck-one@qq.com
 
-Search keywords: stock quotes, stock ticker, watchlist, A-shares, Hong Kong stocks, US stocks, crypto, market indices, Shanghai Composite, Shenzhen Component, ChiNext, STAR Market, real-time quotes, portfolio, P&L, gainers, losers, pinyin search, ticker symbol, investing, trading, sidebar, bilingual.
+Search keywords: stock quotes, stock market, stock ticker, equities, shares, stock trading, stock investor, watchlist, A-shares, Hong Kong stocks, US stocks, crypto, market indices, Shanghai Composite, Shenzhen Component, ChiNext, STAR Market, real-time quotes, portfolio, P&L, gainers, losers, pinyin search, ticker symbol, investing, trading, sidebar, bilingual.
 
 Notes:
 

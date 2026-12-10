@@ -1,4 +1,4 @@
-低调的侧边栏股票行情：自选股（A股 / 港股 / 美股），界面简洁，最快 1秒刷新一次。
+低调的侧边栏股市 / 股票行情：自选股（A股 / 港股 / 美股），界面简洁，最快 1秒刷新一次。
 
 **在哪里找到它**：左侧工具窗口 Stocker（侧栏折叠时点趋势线图标）。底部是四个大盘指数；顶部有 ＋添加 / 管理 / ⚙设置；右键某一行可设置持仓、重命名或移除。截图见 GitHub README。
 
@@ -20,7 +20,7 @@
 - 移植自 IntelliJ 插件 Stocker（Apache-2.0）
 - 行情来自腾讯、新浪的公开接口，只在插件内显示，不上传任何数据
 
-搜索关键词：股票、行情、自选股、A股、港股、美股、加密货币、大盘指数、上证指数、深证成指、创业板、科创板、实时行情、K线、持仓、盈亏、涨跌、股票代码、拼音搜索、看盘、盯盘、投资、证券、侧边栏、中英文界面。
+搜索关键词：股票、股市、股市行情、股票行情、股票市场、证券市场、炒股、股民、行情、自选股、A股、港股、美股、加密货币、大盘指数、上证指数、深证成指、创业板、科创板、实时行情、K线、持仓、盈亏、涨跌、股票代码、拼音搜索、看盘、盯盘、投资、证券、侧边栏、中英文界面。
 
 ---
 
@@ -36,6 +36,6 @@ A discreet stock quotes sidebar for OpenIDEA: a watchlist for A-shares, Hong Kon
 - Chinese / English UI; configurable red/green colours or no colours
 - Refresh every 1–300 seconds, pausable; polling stops while the panel is in the background
 
-Search keywords: stock quotes, stock ticker, watchlist, A-shares, Hong Kong stocks, US stocks, crypto, market indices, Shanghai Composite, Shenzhen Component, ChiNext, STAR Market, real-time quotes, portfolio, P&L, gainers, losers, pinyin search, ticker symbol, investing, trading, sidebar, bilingual.
+Search keywords: stock quotes, stock market, stock ticker, equities, shares, stock trading, stock investor, watchlist, A-shares, Hong Kong stocks, US stocks, crypto, market indices, Shanghai Composite, Shenzhen Component, ChiNext, STAR Market, real-time quotes, portfolio, P&L, gainers, losers, pinyin search, ticker symbol, investing, trading, sidebar, bilingual.
 
 Feedback: https://github.com/13989182073/openidea-stocker/issues · luck-one@qq.com
