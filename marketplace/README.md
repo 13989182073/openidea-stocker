@@ -10,6 +10,19 @@
 
 本目录里的两个 TOML 是提交模板，复制到登记仓库的对应路径即可。
 
+## 上架状态：已上架（1.3.1）
+
+| 项目 | 值 |
+|---|---|
+| 登记 PR | https://github.com/l0ng-ai/openidea-plugins/pull/601（维护者 l0ng-ai 审核通过并合并） |
+| 合并时间 | 2026-12-10 04:10 UTC |
+| 市场索引 | `plugins-index.json` 已含 `luckone.stocker 1.3.1`（engine `^1.22`，分类 `tools`） |
+| 市场包地址 | `https://github.com/l0ng-ai/openidea-plugins/releases/download/index/luckone.stocker-1.3.1.oiplugin` |
+| 包 SHA-256 | `bce950b06ca5bf6170a4b03d87d8f89f3cc7f45833a1af7b51cb243319ba16ee`（与本仓库 Release v1.3.1 一致） |
+
+后续发版只需要：改 `plugin.toml` 版本 → `bash ship.sh` → 打 tag 推送 → 向登记仓库提一个追加
+`[[versions]]` 的 PR（见下文“提交到社区登记仓库”）。
+
 ## 当前发布信息
 
 | 项目 | 值 |
