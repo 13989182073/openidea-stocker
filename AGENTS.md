@@ -223,7 +223,7 @@ WebView onMessage → applySnapshot / renderSuggest / toast / ui
 - **插件状态**：`%APPDATA%\ai.l0ng.openidea\plugins\`
   - `grants.json`：授权记录（按链接路径）
   - `links.json`：链接的插件目录
-  - `.data/local.stocker/storage/`：插件持久化（二进制前缀 + JSON）
+  - `.data/luckone.stocker/storage/`：插件持久化（二进制前缀 + JSON）
   - `.cache/components/`：编译缓存
 - **查看 wasm 实例数**（改核心后如需确认）：
   ```bash

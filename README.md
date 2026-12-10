@@ -23,6 +23,9 @@ OpenIDEA 侧边栏自选行情插件，移植自 IntelliJ 插件 **Stocker**
 
 每次改动通过 `bash ship.sh "..."` 同时推送两边的 `main` 和 `master`。
 
+插件 id 已从开发期的 `local.stocker` 改为上架用的 `luckone.stocker`。从旧 id 升级时执行一次
+`bash tools/migrate-id.sh` 迁移自选与设置，然后在 `设置 › 插件` 重新授权一次。
+
 ## 仓库结构
 
 ```
