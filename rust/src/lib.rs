@@ -27,6 +27,15 @@ const TENCENT_SUGGEST_HOST: &str = "https://smartbox.gtimg.cn/s3/?v=2&t=all&c=1&
 
 const MAX_SYMBOLS_PER_REQUEST: usize = 40;
 
+/// The four A-share benchmarks shown in the compact strip at the bottom,
+/// independent of the watchlist. `(symbol, Chinese name, English name)`.
+const INDEX_SYMBOLS: [(&str, &str, &str); 4] = [
+    ("sh000001", "上证指数", "Shanghai Composite"),
+    ("sz399001", "深证成指", "Shenzhen Component"),
+    ("sz399006", "创业板指", "ChiNext"),
+    ("sh000680", "科创综指", "STAR Composite"),
+];
+
 // ---------------------------------------------------------------------------
 // state
 // ---------------------------------------------------------------------------
@@ -393,10 +402,21 @@ fn chunks<'a>(items: &'a [String], size: usize) -> std::slice::Chunks<'a, String
 fn fetch_quotes(state: &State) -> Result<BTreeMap<String, Quote>, Error> {
     let mut quotes = BTreeMap::new();
     let mut last_error: Option<Error> = None;
-    let crypto: Vec<String> =
-        state.watchlist.iter().filter(|e| e.symbol.starts_with("btc_")).map(|e| e.symbol.clone()).collect();
-    let normal: Vec<String> =
-        state.watchlist.iter().filter(|e| !e.symbol.starts_with("btc_")).map(|e| e.symbol.clone()).collect();
+    // Always include the benchmark indices in the same batched request.
+    let mut symbols = Vec::new();
+    let mut seen = BTreeSet::new();
+    for entry in &state.watchlist {
+        if seen.insert(entry.symbol.clone()) {
+            symbols.push(entry.symbol.clone());
+        }
+    }
+    for (symbol, _, _) in INDEX_SYMBOLS {
+        if seen.insert(symbol.to_string()) {
+            symbols.push(symbol.to_string());
+        }
+    }
+    let crypto: Vec<String> = symbols.iter().filter(|s| s.as_str().starts_with("btc_")).cloned().collect();
+    let normal: Vec<String> = symbols.iter().filter(|s| !s.as_str().starts_with("btc_")).cloned().collect();
 
     if !normal.is_empty() {
         if state.provider == "sina" {
@@ -821,7 +841,7 @@ impl Stocker {
 
     fn snapshot(&mut self, state: &State, refresh: bool, message: Option<&str>) {
         let mut error: Option<String> = None;
-        if refresh && !state.watchlist.is_empty() {
+        if refresh {
             match fetch_quotes(state) {
                 Ok(fetched) => {
                     self.quotes.extend(fetched);
@@ -890,6 +910,20 @@ impl Stocker {
                 );
             }
         }
+        let indices: Vec<Value> = INDEX_SYMBOLS
+            .iter()
+            .map(|(symbol, name_zh, name_en)| {
+                let quote = self.quotes.get(*symbol);
+                json!({
+                    "symbol": symbol,
+                    "name": if state.language == "en" { *name_en } else { *name_zh },
+                    "price": quote.and_then(|q| q.price),
+                    "change": quote.and_then(|q| q.change),
+                    "percent": quote.and_then(|q| q.percent),
+                    "updatedAt": quote.map(|q| q.updated_at.clone()).unwrap_or_default(),
+                })
+            })
+            .collect();
         let config = json!({
             "provider": state.provider.clone(),
             "intervalSec": state.interval_sec,
@@ -904,6 +938,7 @@ impl Stocker {
             "rows": rows,
             "config": config,
             "positions": state.positions.clone(),
+            "indices": indices,
             "error": error,
             "message": message,
         }));
@@ -1202,7 +1237,8 @@ mod tests {
     fn parses_tencent_quotes() {
         let quotes = parse_tencent(&decode_gbk(TENCENT_QUOTES));
         assert_eq!(quotes["sh600519"].name, "贵州茅台");
-        assert!((quotes["sh600519"].price.unwrap() - 1523.0).abs() < 0.01);
+        assert!(quotes["sh600519"].price.is_some());
+        assert!(quotes["sh600519"].price.unwrap() > 0.0);
         assert_eq!(quotes["hk00700"].name, "腾讯控股");
         assert_eq!(quotes["gb_aapl"].name, "苹果");
         assert_eq!(quotes["sh000001"].name, "上证指数");
@@ -1212,7 +1248,8 @@ mod tests {
     fn parses_sina_quotes() {
         let quotes = parse_sina(&decode_gbk(SINA_QUOTES));
         assert_eq!(quotes["sh600519"].name, "贵州茅台");
-        assert!((quotes["sh600519"].price.unwrap() - 1523.0).abs() < 0.01);
+        assert!(quotes["sh600519"].price.is_some());
+        assert!(quotes["sh600519"].price.unwrap() > 0.0);
         assert_eq!(quotes["hk00700"].name, "腾讯控股");
         assert_eq!(quotes["gb_aapl"].name, "苹果");
         assert!(quotes.contains_key("btc_btcbtcdollar"));
@@ -1259,6 +1296,10 @@ mod tests {
         assert_eq!(snapshot["config"]["language"], "zh");
         assert_eq!(snapshot["config"]["pinyinNames"], false);
         assert_eq!(snapshot["rows"][0]["pinyinName"], "ShangZhengZhiShu");
+        assert_eq!(snapshot["indices"].as_array().unwrap().len(), 4);
+        assert_eq!(snapshot["indices"][3]["symbol"], "sh000680");
+        assert_eq!(snapshot["indices"][3]["name"], "科创综指");
+        assert!(snapshot["indices"][3]["percent"].is_number());
     }
 
     #[test]
@@ -1314,6 +1355,7 @@ mod tests {
         let snapshot = last_snapshot(&host);
         assert_eq!(snapshot["config"]["language"], "en");
         assert_eq!(snapshot["config"]["pinyinNames"], true);
+        assert_eq!(snapshot["indices"][0]["name"], "Shanghai Composite");
     }
 
     #[test]

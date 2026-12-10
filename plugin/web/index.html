@@ -68,6 +68,10 @@
   .down { color: var(--down); }
   .flat { color: var(--muted); }
   .empty { padding: 32px 16px; text-align: center; color: var(--muted); line-height: 1.8; }
+  .indices { flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 5px 8px; border-top: 1px solid var(--border); font-size: 12px; }
+  .indices .idx { display: inline-flex; align-items: baseline; gap: 4px; cursor: pointer; white-space: nowrap; }
+  .indices .idx .iname { color: var(--muted); }
+  .indices .idx .ipct { font-variant-numeric: tabular-nums; }
   .foot { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; overflow: hidden; white-space: nowrap; }
   .foot .err { color: var(--danger); overflow: hidden; text-overflow: ellipsis; }
   .foot .grow { flex: 1 1 auto; }
@@ -129,6 +133,8 @@
       点上方「＋ 添加」搜索代码、名称或拼音
     </div>
   </div>
+
+  <div id="indices" class="indices" hidden></div>
 
   <div class="foot">
     <span id="count">0 只</span>
@@ -234,6 +240,14 @@
   var COLUMN_BY_ID = {};
   COLUMNS.forEach(function (c) { COLUMN_BY_ID[c.id] = c; });
 
+  // Discreet short labels for the four benchmark indices in the bottom strip.
+  var INDEX_SHORT = {
+    sh000001: { zh: "上证", en: "SH" },
+    sz399001: { zh: "深成", en: "SZ" },
+    sz399006: { zh: "创业", en: "CY" },
+    sh000680: { zh: "科创", en: "KC" }
+  };
+
   var DEFAULTS = {
     provider: "tencent",
     intervalSec: 10,
@@ -246,6 +260,7 @@
 
   var S = {
     rows: [],
+    indices: [],
     config: clone(DEFAULTS),
     positions: {},
     selected: new Set(),
@@ -296,6 +311,7 @@
 
   function applySnapshot(m) {
     S.rows = Array.isArray(m.rows) ? m.rows : [];
+    S.indices = Array.isArray(m.indices) ? m.indices : [];
     var cfg = m.config || {};
     S.config = {
       provider: cfg.provider === "sina" ? "sina" : "tencent",
@@ -483,9 +499,39 @@
 
   // ---------------------------------------------------------------- render
   function render() {
+    renderIndices();
     renderHead();
     renderBody();
     renderFoot();
+  }
+
+  function valueClass(v) {
+    if (!isNum(v) || v === 0) return "flat";
+    return v > 0 ? "up" : "down";
+  }
+
+  function renderIndices() {
+    var box = $("indices");
+    box.textContent = "";
+    box.hidden = !S.indices.length;
+    S.indices.forEach(function (idx) {
+      var short = (INDEX_SHORT[idx.symbol] || {})[S.config.language] || idx.name || idx.symbol;
+      var item = document.createElement("span");
+      item.className = "idx";
+      item.title = (idx.name || short) + "  " + fmtPrice(idx.price) + "  " + fmtPercent(idx.percent);
+      var name = document.createElement("span");
+      name.className = "iname";
+      name.textContent = short;
+      var pct = document.createElement("span");
+      pct.className = "ipct";
+      pct.textContent = fmtPercent(idx.percent);
+      var cls = valueClass(idx.percent);
+      if (cls !== "flat") pct.classList.add(cls);
+      item.appendChild(name);
+      item.appendChild(pct);
+      item.onclick = function () { send({ type: "open", symbol: idx.symbol }); };
+      box.appendChild(item);
+    });
   }
 
   function visibleColumns() {

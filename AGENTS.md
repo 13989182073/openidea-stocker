@@ -115,7 +115,7 @@ WebView onMessage → applySnapshot / renderSuggest / toast / ui
 
 | type | 字段 | 作用 |
 |------|------|------|
-| `snapshot` | `rows`, `config`, `positions`, `error`, `message` | 完整状态 |
+| `snapshot` | `rows`, `indices`, `config`, `positions`, `error`, `message` | 完整状态；`indices` 是底部四个大盘指数 |
 | `suggest` | `query`, `items[]` | 搜索结果 |
 | `toast` | `level`, `message` | 轻提示 |
 | `ui` | `action` (`add`/`manage`/`settings`) | 命令面板要求页面打开对应面板 |
