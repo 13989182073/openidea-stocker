@@ -14,8 +14,10 @@ zh_left.txt
 .DS_Store
 Thumbs.db
 
-# Publisher private key (never commit)
+# Publisher private key / tokens (never commit)
 .secrets/
+publisher.key
+.env
 
 # Local IDE project state
 .openidea/

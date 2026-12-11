@@ -277,6 +277,73 @@ WebView onMessage → applySnapshot / renderSuggest / toast / ui
   日志、临时脚本。`.gitignore` 已覆盖。
 - 提交前必须 `bash build.sh` 通过；只改界面时至少 `node --check` 页面脚本。
 
+### 7.1 发布到社区插件市场（AI 全程操作，不需要用户点网页）
+
+`bash ship.sh` 之后继续完成下面几步。GitHub token 从本机 git 凭据管理器读取，
+用于 GitHub API；签名私钥不在仓库里，`.oiplugin` 由 GitHub Actions 用
+`PUBLISHER_KEY` 自动签名。
+
+1. **打 tag 并推送**（tag 必须等于 `plugin.toml` 的 `version`）：
+
+   ```bash
+   VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' plugin/plugin.toml | head -1)
+   git tag "v$VERSION"
+   git push github "v$VERSION"
+   ```
+
+   GitHub Actions `release.yml` 会跑测试、编译、签名，并创建 Release。
+
+2. **等待并校验签名包**（网络偶尔重置，用 15 秒间隔重试）：
+
+   ```bash
+   BASE="https://github.com/13989182073/openidea-stocker/releases/download/v$VERSION"
+   curl -fsSL -o "/tmp/luckone.stocker-$VERSION.oiplugin" "$BASE/luckone.stocker-$VERSION.oiplugin"
+   curl -fsSL -o /tmp/SHA256SUMS.txt "$BASE/SHA256SUMS.txt"
+   sha256sum "/tmp/luckone.stocker-$VERSION.oiplugin"   # 必须与 SHA256SUMS 一致
+   unzip -p "/tmp/luckone.stocker-$VERSION.oiplugin" plugin.toml | head -8  # 核对版本/change-notes
+   ```
+
+3. **更新本仓库的登记信息**：`marketplace/plugins/luckone.stocker.toml` 追加（保留旧
+   版本）`[[versions]]`，`marketplace/README.md` 状态表补一行，然后 `bash ship.sh`。
+
+4. **更新登记仓库**。本地 clone（如不存在先 clone）：
+
+   ```bash
+   # D:\code\openidea-plugins-registry
+   # origin   = https://github.com/13989182073/openidea-plugins.git
+   # upstream = https://github.com/l0ng-ai/openidea-plugins.git
+   git fetch upstream
+   git checkout -b "add-luckone-stocker-$VERSION" upstream/main   # 已有分支则直接切换
+   # 在 plugins/luckone.stocker.toml 追加同一个 [[versions]]
+   git add plugins/luckone.stocker.toml
+   git commit -m "Add luckone.stocker $VERSION"
+   git push origin "add-luckone-stocker-$VERSION"
+   ```
+
+5. **创建 / 更新 PR**（token 只在 shell 变量里，禁止 `echo`、写文件或提交）：
+
+   ```bash
+   token=$(printf 'protocol=https\nhost=github.com\n\n' | git credential fill | sed -n 's/^password=//p')
+   # 新建 PR：
+   curl -s -X POST -H "Authorization: Bearer $token" \
+     -H "Accept: application/vnd.github+json" \
+     https://api.github.com/repos/l0ng-ai/openidea-plugins/pulls \
+     -d '{"title":"Add luckone.stocker '"$VERSION"'","head":"13989182073:add-luckone-stocker-'"$VERSION"'","base":"main","body":"..."}'
+   # 已有 PR：PATCH /pulls/<number> 改 title/body；
+   # 评审线程回复：POST /issues/<number>/comments。
+   ```
+
+   - 外部贡献者 token 调 `requested_reviewers` 会返回 404，这是权限限制；在 PR
+     评论里说明“已修复并发布新版本，请复审”即可，必要时让用户点网页上的
+     **Re-request review**。
+   - 登记仓库合并后索引重建，OpenIDEA 约一小时内并入市场；用户可在
+     `设置 › 插件` 齿轮菜单点 **重新扫描插件**。
+
+**密钥红线**：`.secrets/`、`publisher.key`、`.env`、GitHub token 一律不得写入
+仓库或聊天；`.gitignore` 已覆盖 `.secrets/`、`publisher.key`、`.env`、
+`.openidea/`、`.release-tmp/`。`marketplace/publishers/luckone.toml` 里的公钥
+可以提交。
+
 ---
 
 ## 八、给 AI 的工作方式
@@ -290,3 +357,6 @@ WebView onMessage → applySnapshot / renderSuggest / toast / ui
 7. 不要引入 Python、Node 运行时到插件核心；核心只能是 Rust wasm。
 8. **改完必须 `bash ship.sh "..."` 自动提交并推送 main + master**；
    不允许把改动留在工作区或只提交不推送。推送失败要如实报告。
+9. **发版与上架全程由 AI 操作**：按 §7.1 打 tag、等签名包、更新登记仓库和 PR。
+   GitHub token 从本机 git 凭据管理器读取；只有平台权限限制（如
+   `requested_reviewers` 返回 404）才请用户点网页。

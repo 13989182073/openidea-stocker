@@ -51,15 +51,15 @@ OpenIDEA 选它能加载的最新版本。
    - Name: `PUBLISHER_KEY`
    - Secret: `.secrets/luckone.key` 的完整内容（不要带换行）
 
-## 发布一个版本
+## 发布一个版本（AI 可全程操作）
 
 1. 更新 `plugin/plugin.toml` 的 `version` 和 `change-notes`，跑 `bash ship.sh` 提交推送。
 2. 打 tag 并推到 GitHub（tag 必须与 `plugin.toml` 的 version 一致）：
 
    ```bash
-   git tag v1.3.1
-   git push origin v1.3.1
-   git push github v1.3.1
+   VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' plugin/plugin.toml | head -1)
+   git tag "v$VERSION"
+   git push github "v$VERSION"
    ```
 
 3. GitHub Actions 的 `release` workflow 会自动：
@@ -67,19 +67,56 @@ OpenIDEA 选它能加载的最新版本。
    - 下载官方 Linux 版 `openidea-plugin`；
    - 用 `PUBLISHER_KEY` 运行 `openidea-plugin pack --publisher luckone` 签名；
    - 创建 GitHub Release，上传 `.oiplugin` 和 `SHA256SUMS.txt`。
-4. 在 Release 页面确认附件，记下 `.oiplugin` 的 SHA-256。
+4. 等 Release 资产出现后下载并复核 SHA-256、包内 `plugin.toml` 的版本：
+
+   ```bash
+   BASE="https://github.com/13989182073/openidea-stocker/releases/download/v$VERSION"
+   curl -fsSL -o "/tmp/luckone.stocker-$VERSION.oiplugin" "$BASE/luckone.stocker-$VERSION.oiplugin"
+   curl -fsSL -o /tmp/SHA256SUMS.txt "$BASE/SHA256SUMS.txt"
+   sha256sum "/tmp/luckone.stocker-$VERSION.oiplugin"
+   unzip -p "/tmp/luckone.stocker-$VERSION.oiplugin" plugin.toml | head -8
+   ```
+
+5. 把新版本追加到本目录 `plugins/luckone.stocker.toml`（保留旧版本）和上方状态表，
+   再跑一次 `bash ship.sh`。
+6. 按下一节更新登记仓库并创建/更新 PR。
 
 ## 提交到社区登记仓库
 
-1. Fork `https://github.com/l0ng-ai/openidea-plugins`。
-2. 复制本目录的 `publishers/luckone.toml` 到登记仓库的 `publishers/luckone.toml`。
-3. 复制 `plugins/luckone.stocker.toml` 到 `plugins/luckone.stocker.toml`，
-   把 `sha256` 改成 Release 里 `SHA256SUMS.txt` 的值。
-4. 提 PR。首次上架会由维护者审核源码、许可证和申请的权限：
+本地 clone（如不存在）：
+
+```bash
+git clone https://github.com/13989182073/openidea-plugins.git
+cd openidea-plugins
+git remote add upstream https://github.com/l0ng-ai/openidea-plugins.git
+```
+
+1. `git fetch upstream`，从 `upstream/main` 建分支
+   `add-luckone-stocker-$VERSION`。
+2. 在 `plugins/luckone.stocker.toml` 追加 `[[versions]]`（URL 指向新 Release，
+   `sha256` 用 `SHA256SUMS.txt` 的值），保留所有旧版本条目。
+   `publishers/luckone.toml` 首次上架后无需再改。
+3. 提交并推送到 fork：`git push origin add-luckone-stocker-$VERSION`。
+4. 用 GitHub API 创建或更新 PR（token 从本机 git 凭据管理器读取，
+   不要打印、写文件或提交）：
+
+   ```bash
+   token=$(printf 'protocol=https\nhost=github.com\n\n' | git credential fill | sed -n 's/^password=//p')
+   curl -s -X POST -H "Authorization: Bearer $token" \
+     -H "Accept: application/vnd.github+json" \
+     https://api.github.com/repos/l0ng-ai/openidea-plugins/pulls \
+     -d '{"title":"Add luckone.stocker '"$VERSION"'","head":"13989182073:add-luckone-stocker-'"$VERSION"'","base":"main","body":"..."}'
+   ```
+
+   已有 PR 用 `PATCH /pulls/<number>` 改标题/描述，用
+   `POST /issues/<number>/comments` 回复评审。外部贡献者 token 请求
+   `requested_reviewers` 会 404，在评论里请维护者复审即可。
+
+5. 首次上架会由维护者审核源码、许可证和申请的权限：
    - `storage`：保存自选、持仓和设置；
    - `net:qt.gtimg.cn` / `net:smartbox.gtimg.cn`：腾讯行情与股票搜索；
    - `net:hq.sinajs.cn` / `net:suggest3.sinajs.cn`：新浪备用行情/搜索与加密货币。
-5. CI 会下载包、校验 SHA-256、运行 `openidea-plugin check` 并用发布者公钥验签；
+6. CI 会下载包、校验 SHA-256、运行 `openidea-plugin check` 并用发布者公钥验签；
    合并后一小时内进入默认市场。
 
 ## 注意
