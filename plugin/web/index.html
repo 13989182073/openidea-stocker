@@ -292,6 +292,7 @@
     busy: false,
     paused: false,
     timer: null,
+    refreshToken: 0,
     lastAt: null,
     error: "",
     panel: null,
@@ -353,7 +354,9 @@
     S.positions = m.positions && typeof m.positions === "object" ? m.positions : {};
     S.error = m.error || "";
     S.busy = false;
-    S.lastAt = new Date();
+    $("btn-refresh").disabled = false;
+    // A failed refresh keeps the cached rows but must not look like a fresh update.
+    if (!S.error) S.lastAt = new Date();
     if (m.message) toast(m.message, "info");
     document.body.className = S.config.colorPattern === "greenUp" ? "green-up" : (S.config.colorPattern === "none" ? "no-color" : "red-up");
     applyLanguage();
@@ -409,8 +412,13 @@
     S.busy = true;
     $("btn-refresh").disabled = true;
     send({ type: "refresh" });
+    var token = S.refreshToken = (S.refreshToken || 0) + 1;
     setTimeout(function () {
-      if (S.busy) { S.busy = false; $("btn-refresh").disabled = false; }
+      // Only unwind the request this timer belongs to; a newer click owns S.busy.
+      if (S.refreshToken === token && S.busy) {
+        S.busy = false;
+        $("btn-refresh").disabled = false;
+      }
     }, 7000);
   }
 

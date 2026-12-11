@@ -409,7 +409,47 @@ fn chunks<'a>(items: &'a [String], size: usize) -> std::slice::Chunks<'a, String
     items.chunks(size)
 }
 
-fn fetch_quotes(state: &State) -> Result<BTreeMap<String, Quote>, Error> {
+/// Outcome of one refresh: freshly fetched quotes plus anything that went wrong.
+/// `missing` lists requested symbols that no provider returned, so the caller can
+/// keep the cached value but flag it as stale instead of posting it as fresh.
+struct FetchResult {
+    quotes: BTreeMap<String, Quote>,
+    error: Option<Error>,
+    missing: Vec<String>,
+}
+
+fn has_usable_quotes(found: &BTreeMap<String, Quote>, requested: &[String]) -> bool {
+    requested.iter().any(|symbol| found.contains_key(symbol))
+}
+
+fn fetch_with_fallback(
+    symbols: &[String],
+    primary_is_sina: bool,
+    quotes: &mut BTreeMap<String, Quote>,
+    last_error: &mut Option<Error>,
+) {
+    let attempts: [fn(&[String]) -> Result<BTreeMap<String, Quote>, Error>; 2] = if primary_is_sina {
+        [fetch_sina, fetch_tencent]
+    } else {
+        [fetch_tencent, fetch_sina]
+    };
+    let mut failed: Option<Error> = None;
+    for fetch in attempts {
+        match fetch(symbols) {
+            Ok(found) if has_usable_quotes(&found, symbols) => {
+                quotes.extend(found);
+                return;
+            }
+            // HTTP 200 with an empty body is a provider failure, not a successful update:
+            // remember it and try the alternate source.
+            Ok(_) => failed = Some(Error::Failed("no quote data returned".into())),
+            Err(error) => failed = Some(error),
+        }
+    }
+    *last_error = failed;
+}
+
+fn fetch_quotes(state: &State) -> FetchResult {
     let mut quotes = BTreeMap::new();
     let mut last_error: Option<Error> = None;
     // Always include the benchmark indices in the same batched request.
@@ -429,42 +469,20 @@ fn fetch_quotes(state: &State) -> Result<BTreeMap<String, Quote>, Error> {
     let normal: Vec<String> = symbols.iter().filter(|s| !s.as_str().starts_with("btc_")).cloned().collect();
 
     if !normal.is_empty() {
-        if state.provider == "sina" {
-            match fetch_sina(&normal) {
-                Ok(found) => quotes.extend(found),
-                Err(error) => {
-                    last_error = Some(error);
-                    match fetch_tencent(&normal) {
-                        Ok(found) => quotes.extend(found),
-                        Err(error) => last_error = Some(error),
-                    }
-                }
-            }
-        } else {
-            match fetch_tencent(&normal) {
-                Ok(found) => quotes.extend(found),
-                Err(error) => {
-                    last_error = Some(error);
-                    match fetch_sina(&normal) {
-                        Ok(found) => quotes.extend(found),
-                        Err(error) => last_error = Some(error),
-                    }
-                }
-            }
-        }
+        fetch_with_fallback(&normal, state.provider == "sina", &mut quotes, &mut last_error);
     }
     if !crypto.is_empty() {
         match fetch_sina(&crypto) {
-            Ok(found) => quotes.extend(found),
+            Ok(found) if has_usable_quotes(&found, &crypto) => quotes.extend(found),
+            Ok(_) => last_error = Some(Error::Failed("no quote data returned".into())),
             Err(error) => last_error = Some(error),
         }
     }
-    if quotes.is_empty() {
-        if let Some(error) = last_error {
-            return Err(error);
-        }
+    if quotes.is_empty() && last_error.is_none() {
+        last_error = Some(Error::Failed("no quote data returned".into()));
     }
-    Ok(quotes)
+    let missing = symbols.iter().filter(|symbol| !quotes.contains_key(*symbol)).cloned().collect();
+    FetchResult { quotes, error: last_error, missing }
 }
 
 fn fetch_sina(symbols: &[String]) -> Result<BTreeMap<String, Quote>, Error> {
@@ -852,11 +870,15 @@ impl Stocker {
     fn snapshot(&mut self, state: &State, refresh: bool, message: Option<&str>) {
         let mut error: Option<String> = None;
         if refresh {
-            match fetch_quotes(state) {
-                Ok(fetched) => {
-                    self.quotes.extend(fetched);
-                }
-                Err(failure) => error = Some(failure.to_string()),
+            let fetched = fetch_quotes(state);
+            self.quotes.extend(fetched.quotes);
+            if let Some(failure) = fetched.error {
+                error = Some(failure.to_string());
+            } else if !fetched.missing.is_empty() {
+                // Keep the cached values for these rows, but say they are stale.
+                let message = self.tr("部分行情未更新：", "Some quotes did not update: ").to_owned()
+                    + &fetched.missing.join(", ");
+                error = Some(message);
             }
         }
         let mut rows: Vec<Row> = Vec::with_capacity(state.watchlist.len());
@@ -1130,14 +1152,13 @@ impl Stocker {
         let entry = WatchEntry { symbol: symbol.clone(), market: market_of(&symbol).to_string(), custom_name: None };
         let mut probe = state.clone();
         probe.watchlist = vec![entry.clone()];
-        let quotes = match fetch_quotes(&probe) {
-            Ok(quotes) => quotes,
-            Err(error) => {
-                let message = self.tr("查询行情失败：", "Quote request failed: ").to_owned() + &error.to_string();
-                self.toast("error", &message);
-                return;
-            }
-        };
+        let fetched = fetch_quotes(&probe);
+        if let Some(error) = fetched.error {
+            let message = self.tr("查询行情失败：", "Quote request failed: ").to_owned() + &error.to_string();
+            self.toast("error", &message);
+            return;
+        }
+        let quotes = fetched.quotes;
         let Some(quote) = quotes.get(&symbol) else {
             let label = if name_hint.is_empty() { raw.clone() } else { name_hint.clone() };
             let message = self.tr("未找到行情：", "No quote found for ").to_owned() + &label;
@@ -1318,6 +1339,66 @@ mod tests {
         assert_eq!(snapshot["indices"][3]["symbol"], "sh000680");
         assert_eq!(snapshot["indices"][3]["name"], "科创综指");
         assert!(snapshot["indices"][3]["percent"].is_number());
+    }
+
+    #[test]
+    fn empty_primary_response_falls_back_to_the_alternate_provider() {
+        let host = MockHost::install().with_capabilities(&[
+            "storage",
+            "net:qt.gtimg.cn",
+            "net:smartbox.gtimg.cn",
+            "net:hq.sinajs.cn",
+            "net:suggest3.sinajs.cn",
+        ]);
+        host.on_fetch(|request| {
+            // Tencent answers 200 with an empty body; Sina has the requested stock.
+            let body = if request.url.contains("hq.sinajs.cn") { SINA_QUOTES.to_vec() } else { Vec::new() };
+            Ok(HttpResponse { status: 200, headers: Vec::new(), body })
+        });
+        let state = State {
+            watchlist: vec![WatchEntry { symbol: "sh600519".into(), market: "AShare".into(), custom_name: None }],
+            ..Default::default()
+        };
+        let fetched = fetch_quotes(&state);
+        assert!(fetched.error.is_none());
+        assert_eq!(fetched.quotes["sh600519"].name, "贵州茅台");
+        assert!(fetched.quotes["sh600519"].price.is_some());
+        assert!(host.requests().iter().any(|request| request.url.contains("hq.sinajs.cn")));
+    }
+
+    #[test]
+    fn empty_responses_are_reported_as_errors() {
+        let host = MockHost::install().with_capabilities(&[
+            "storage",
+            "net:qt.gtimg.cn",
+            "net:smartbox.gtimg.cn",
+            "net:hq.sinajs.cn",
+            "net:suggest3.sinajs.cn",
+        ]);
+        host.on_fetch(|_| Ok(HttpResponse { status: 200, headers: Vec::new(), body: Vec::new() }));
+        let mut plugin = Stocker::default();
+        plugin.on_message(r#"{"type":"ready"}"#);
+        let snapshot = last_snapshot(&host);
+        assert!(snapshot["error"].as_str().is_some());
+        assert!(snapshot["rows"][0]["price"].is_null());
+    }
+
+    #[test]
+    fn failed_refresh_keeps_cached_quotes_but_marks_them_stale() {
+        let host = mock();
+        let mut plugin = Stocker::default();
+        plugin.on_message(r#"{"type":"ready"}"#);
+        let first = last_snapshot(&host);
+        assert!(first["error"].is_null());
+        let cached = first["rows"][0]["price"].clone();
+        assert!(cached.is_number());
+
+        // Both providers now answer 200 with an empty body.
+        host.on_fetch(|_| Ok(HttpResponse { status: 200, headers: Vec::new(), body: Vec::new() }));
+        plugin.on_message(r#"{"type":"refresh"}"#);
+        let second = last_snapshot(&host);
+        assert!(second["error"].as_str().is_some());
+        assert_eq!(second["rows"][0]["price"], cached);
     }
 
     #[test]

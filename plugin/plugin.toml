@@ -1,11 +1,11 @@
 id = "luckone.stocker"
 name = "Stocker"
-version = "1.4.0"
+version = "1.4.1"
 description = "低调的侧边栏股市 / 股票行情：A股 / 港股 / 美股自选股、大盘指数、实时行情、持仓盈亏，支持拼音搜索与中英文界面。"
 description-file = "description.md"
 authors = ["luck-one"]
 license = "Apache-2.0"
-change-notes = "1.4.0 — 底部大盘指数显示具体点位，可在设置中关闭指数条或仅显示涨跌幅；设置修改即时生效；窄窗口下表格与指数条自动省略/换行。"
+change-notes = "1.4.1 — 修复手动刷新成功后按钮一直置灰；行情源返回空数据时自动切换备用源，仍无数据则标记行情失败并保留上次更新时间。"
 categories = ["tools"]
 icon = "icon.svg"
 engines.openidea = "^1.22"
