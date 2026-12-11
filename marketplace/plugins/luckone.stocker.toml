@@ -21,6 +21,6 @@ package = "https://github.com/13989182073/openidea-stocker/releases/download/v1.
 sha256 = "ea4b7ebb08d3ef4ec7c9c0825e42d75fe025e3632c9b797401a6d741a1fd851a"
 
 [[versions]]
-version = "1.4.0"
-package = "https://github.com/13989182073/openidea-stocker/releases/download/v1.4.0/luckone.stocker-1.4.0.oiplugin"
-sha256 = "20e32e99f2786d5a5bc0cecdfae31c4bf44af9762cd69ad5a60c023e5675cc42"
+version = "1.4.1"
+package = "https://github.com/13989182073/openidea-stocker/releases/download/v1.4.1/luckone.stocker-1.4.1.oiplugin"
+sha256 = "0feb627508828675b32cb8f6b1546fba4d3f80910ae566c67afdf600bdc06c67"
