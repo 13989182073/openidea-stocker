@@ -16,3 +16,9 @@ Thumbs.db
 
 # Publisher private key (never commit)
 .secrets/
+
+# Local IDE project state
+.openidea/
+
+# Local release scratch
+.release-tmp/

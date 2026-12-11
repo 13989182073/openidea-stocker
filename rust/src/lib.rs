@@ -84,6 +84,14 @@ struct State {
     language: String,
     #[serde(default, rename = "pinyinNames")]
     pinyin_names: bool,
+    #[serde(default = "default_true", rename = "showIndices")]
+    show_indices: bool,
+    #[serde(default = "default_true", rename = "showIndexPoints")]
+    show_index_points: bool,
+}
+
+fn default_true() -> bool {
+    true
 }
 
 fn default_provider() -> String {
@@ -125,6 +133,8 @@ impl Default for State {
             sort: None,
             language: default_language(),
             pinyin_names: false,
+            show_indices: true,
+            show_index_points: true,
         }
     }
 }
@@ -932,6 +942,8 @@ impl Stocker {
             "sort": state.sort.clone(),
             "language": state.language.clone(),
             "pinyinNames": state.pinyin_names,
+            "showIndices": state.show_indices,
+            "showIndexPoints": state.show_index_points,
         });
         self.post(&json!({
             "type": "snapshot",
@@ -1032,6 +1044,12 @@ impl Stocker {
                     }
                     if let Some(pinyin_names) = patch.get("pinyinNames").and_then(Value::as_bool) {
                         state.pinyin_names = pinyin_names;
+                    }
+                    if let Some(show) = patch.get("showIndices").and_then(Value::as_bool) {
+                        state.show_indices = show;
+                    }
+                    if let Some(show) = patch.get("showIndexPoints").and_then(Value::as_bool) {
+                        state.show_index_points = show;
                     }
                     if let Some(columns) = patch.get("columns").and_then(Value::as_array) {
                         let picked: Vec<String> = columns
@@ -1356,6 +1374,23 @@ mod tests {
         assert_eq!(snapshot["config"]["language"], "en");
         assert_eq!(snapshot["config"]["pinyinNames"], true);
         assert_eq!(snapshot["indices"][0]["name"], "Shanghai Composite");
+
+        plugin.on_message(r#"{"type":"config","patch":{"showIndices":false,"showIndexPoints":false}}"#);
+        let snapshot = last_snapshot(&host);
+        assert_eq!(snapshot["config"]["showIndices"], false);
+        assert_eq!(snapshot["config"]["showIndexPoints"], false);
+    }
+
+    #[test]
+    fn old_state_without_index_options_keeps_them_visible() {
+        let state: State = serde_json::from_str(
+            r#"{"provider":"tencent","intervalSec":10,"colorPattern":"redUp",
+                "columns":["code","name"],"watchlist":[],"positions":{},
+                "language":"zh","pinyinNames":false}"#,
+        )
+        .unwrap();
+        assert!(state.show_indices);
+        assert!(state.show_index_points);
     }
 
     #[test]

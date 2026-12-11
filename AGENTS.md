@@ -137,7 +137,7 @@ WebView onMessage → applySnapshot / renderSuggest / toast / ui
 | `remove` | `symbols[]` | 移除自选及持仓 |
 | `order` | `symbols[]` | 调整顺序，清除排序状态 |
 | `sort` | `column`, `desc` | 持久化排序 |
-| `config` | `patch{provider,intervalSec,colorPattern,columns,language,pinyinNames}` | 修改设置 |
+| `config` | `patch{provider,intervalSec,colorPattern,columns,language,pinyinNames,showIndices,showIndexPoints}` | 修改设置 |
 | `position` | `symbol`, `cost`, `qty`（字符串） | 设置/清除持仓 |
 | `rename` | `symbol`, `name` | 自定义名称，空串恢复原名 |
 | `open` | `symbol` | 在浏览器打开行情页 |
@@ -164,7 +164,9 @@ WebView onMessage → applySnapshot / renderSuggest / toast / ui
   "positions": {"sh600519": {"cost": 1500.0, "qty": 100}},
   "sort": {"column": "percent", "desc": true},
   "language": "zh",
-  "pinyinNames": false
+  "pinyinNames": false,
+  "showIndices": true,
+  "showIndexPoints": true
 }
 ```
 
@@ -172,6 +174,8 @@ WebView onMessage → applySnapshot / renderSuggest / toast / ui
   `gb_aapl` / `btc_btcbtcdollar`。
 - `colorPattern`：`redUp` / `greenUp` / `none`。
 - `language`：`zh` / `en`。
+- `showIndices` / `showIndexPoints`：底部指数条与具体点位的开关，默认 `true`；旧状态
+  缺字段时按 `true` 处理。
 - 腾讯一次可批量取多只；新浪需要 `Referer: https://finance.sina.com.cn`。
 
 ---
@@ -214,7 +218,7 @@ WebView onMessage → applySnapshot / renderSuggest / toast / ui
 2. `sanitize` 校验取值范围。
 3. `on_message` 的 `"config"` 分支接收 patch。
 4. `snapshot` 的 `config` 里回传。
-5. 页面 `DEFAULTS` / `applySnapshot` / 设置面板 / `set-save` 的 patch 同步。
+5. 页面 `DEFAULTS` / `applySnapshot` / 设置面板控件的 `onchange` patch 同步（设置即时生效，没有保存按钮）。
 
 ### 5. 改拼音名称
 

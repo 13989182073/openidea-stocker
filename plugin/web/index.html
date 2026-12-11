@@ -44,21 +44,34 @@
     border-radius: 5px; padding: 4px 6px; outline: none;
   }
   input:focus, select:focus { border-color: var(--accent); }
-  .bar { display: flex; align-items: center; gap: 5px; padding: 5px 6px; border-bottom: 1px solid var(--border); flex: 0 0 auto; }
+  .bar { display: flex; align-items: center; gap: 5px; padding: 5px 6px; border-bottom: 1px solid var(--border); flex: 0 0 auto; overflow: hidden; }
   .bar .grow { flex: 1 1 auto; }
-  .bar .hint { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .bar .hint { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar button { white-space: nowrap; flex: 0 0 auto; }
+  @media (max-width: 320px) {
+    .bar { gap: 4px; padding: 5px 5px; }
+    .bar .hint { display: none; }
+  }
   .wrap { flex: 1 1 auto; overflow: auto; min-height: 0; position: relative; }
-  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
   thead th {
     position: sticky; top: 0; z-index: 1; background: var(--bg); text-align: right; font-weight: 600;
     padding: 5px 6px; border-bottom: 1px solid var(--border); cursor: pointer; user-select: none; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis;
   }
   thead th:hover { color: var(--accent); }
   thead th:first-child, thead th.col-name { text-align: left; }
   thead th .arrow { font-size: 10px; margin-left: 2px; color: var(--accent); }
-  tbody td { text-align: right; padding: 3px 6px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  tbody td { text-align: right; padding: 3px 6px; border-bottom: 1px solid var(--border); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   tbody td.col-code { font-family: var(--mono); color: var(--muted); text-align: left; }
-  tbody td.col-name { text-align: left; max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+  tbody td.col-name { text-align: left; }
+  thead th.col-code, tbody td.col-code { width: 64px; }
+  thead th.col-name, tbody td.col-name { width: auto; }
+  thead th:not(.col-code):not(.col-name), tbody td:not(.col-code):not(.col-name) { width: 94px; }
+  @media (max-width: 330px) {
+    thead th, tbody td { padding-left: 4px; padding-right: 4px; }
+    thead th:not(.col-code):not(.col-name), tbody td:not(.col-code):not(.col-name) { width: 90px; }
+  }
   tbody tr { cursor: default; }
   tbody tr:hover { background: var(--hover); }
   tbody tr.sel { background: var(--sel); }
@@ -68,10 +81,14 @@
   .down { color: var(--down); }
   .flat { color: var(--muted); }
   .empty { padding: 32px 16px; text-align: center; color: var(--muted); line-height: 1.8; }
-  .indices { flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 5px 8px; border-top: 1px solid var(--border); font-size: 12px; }
-  .indices .idx { display: inline-flex; align-items: baseline; gap: 4px; cursor: pointer; white-space: nowrap; }
-  .indices .idx .iname { color: var(--muted); }
-  .indices .idx .ipct { font-variant-numeric: tabular-nums; }
+  .indices { flex: 0 0 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px 12px; padding: 6px 10px; border-top: 1px solid var(--border); }
+  .indices .idx { display: flex; flex-direction: column; gap: 1px; min-width: 0; cursor: pointer; line-height: 1.25; }
+  .indices .idx .iname { color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .indices .idx .iline { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 5px; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .indices .idx .ival { font-weight: 600; }
+  .indices .idx.compact { flex-direction: row; align-items: baseline; gap: 5px; font-size: 12px; }
+  .indices .idx.compact .iname { font-size: 12px; }
+  @media (max-width: 520px) { .indices { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .foot { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; overflow: hidden; white-space: nowrap; }
   .foot .err { color: var(--danger); overflow: hidden; text-overflow: ellipsis; }
   .foot .grow { flex: 1 1 auto; }
@@ -172,7 +189,10 @@
       colors: "涨跌颜色", redUp: "红涨绿跌", greenUp: "绿涨红跌", noColor: "不着色（纯文字）",
       language: "界面语言", showPinyin: "股票名称显示拼音",
       pinyinHint: "仅对中文名称生效；改名后的自定义名称保持不变。",
+      indexBar: "大盘指数", showIndices: "显示大盘指数", showIndexPoints: "显示具体点数",
+      indexHint: "关闭点位后指数只显示涨跌幅；关闭大盘指数则隐藏底部整条。",
       columns: "显示列", cancel: "取消", save: "保存", pickColumn: "至少选择一列",
+      instantHint: "修改后立即生效",
       managePanel: "管理自选", clearAll: "清空自选", close: "关闭", noWatchlist: "暂无自选",
       moveUp: "上移", moveDown: "下移", remove: "移除",
       setPosition: "设置持仓…", rename: "重命名…", openPage: "打开行情页", removeFromList: "从自选移除",
@@ -201,7 +221,10 @@
       colors: "Colors", redUp: "Red up, green down", greenUp: "Green up, red down", noColor: "No colors (plain text)",
       language: "Language", showPinyin: "Show pinyin for names",
       pinyinHint: "Applies to Chinese names; custom names stay as typed.",
+      indexBar: "Index bar", showIndices: "Show index bar", showIndexPoints: "Show point values",
+      indexHint: "Without points the bar shows only the change; turning the index bar off hides it.",
       columns: "Columns", cancel: "Cancel", save: "Save", pickColumn: "Pick at least one column",
+      instantHint: "Changes apply immediately",
       managePanel: "Manage watchlist", clearAll: "Clear all", close: "Close", noWatchlist: "No stocks",
       moveUp: "Move up", moveDown: "Move down", remove: "Remove",
       setPosition: "Set position…", rename: "Rename…", openPage: "Open quote page", removeFromList: "Remove from watchlist",
@@ -255,7 +278,9 @@
     columns: ["code", "name", "price", "percent", "change"],
     sort: null,
     language: "zh",
-    pinyinNames: false
+    pinyinNames: false,
+    showIndices: true,
+    showIndexPoints: true
   };
 
   var S = {
@@ -320,7 +345,9 @@
       columns: Array.isArray(cfg.columns) && cfg.columns.length ? cfg.columns.filter(function (c) { return COLUMN_BY_ID[c]; }) : clone(DEFAULTS.columns),
       sort: cfg.sort && COLUMN_BY_ID[cfg.sort.column] ? cfg.sort : null,
       language: cfg.language === "en" ? "en" : "zh",
-      pinyinNames: cfg.pinyinNames === true
+      pinyinNames: cfg.pinyinNames === true,
+      showIndices: cfg.showIndices !== false,
+      showIndexPoints: cfg.showIndexPoints !== false
     };
     if (!S.config.columns.length) S.config.columns = clone(DEFAULTS.columns);
     S.positions = m.positions && typeof m.positions === "object" ? m.positions : {};
@@ -513,11 +540,14 @@
   function renderIndices() {
     var box = $("indices");
     box.textContent = "";
-    box.hidden = !S.indices.length;
+    var show = S.config.showIndices !== false;
+    box.hidden = !show || !S.indices.length;
+    if (box.hidden) return;
+    var withPoints = S.config.showIndexPoints !== false;
     S.indices.forEach(function (idx) {
       var short = (INDEX_SHORT[idx.symbol] || {})[S.config.language] || idx.name || idx.symbol;
       var item = document.createElement("span");
-      item.className = "idx";
+      item.className = withPoints ? "idx" : "idx compact";
       item.title = (idx.name || short) + "  " + fmtPrice(idx.price) + "  " + fmtPercent(idx.percent);
       var name = document.createElement("span");
       name.className = "iname";
@@ -528,7 +558,19 @@
       var cls = valueClass(idx.percent);
       if (cls !== "flat") pct.classList.add(cls);
       item.appendChild(name);
-      item.appendChild(pct);
+      if (withPoints) {
+        var line = document.createElement("span");
+        line.className = "iline";
+        var val = document.createElement("span");
+        val.className = "ival";
+        val.textContent = fmtPrice(idx.price);
+        if (cls !== "flat") val.classList.add(cls);
+        line.appendChild(val);
+        line.appendChild(pct);
+        item.appendChild(line);
+      } else {
+        item.appendChild(pct);
+      }
       item.onclick = function () { send({ type: "open", symbol: idx.symbol }); };
       box.appendChild(item);
     });
@@ -546,7 +588,7 @@
     visibleColumns().forEach(function (col) {
       var th = document.createElement("th");
       th.textContent = t(col.labelKey);
-      if (col.cls) th.className = col.cls;
+      th.className = "col-" + col.id + (col.cls && col.cls !== "col-" + col.id ? " " + col.cls : "");
       if (col.numeric) th.style.textAlign = "right";
       if (sort && sort.column === col.id) {
         var arrow = document.createElement("span");
@@ -583,7 +625,7 @@
       if (S.selected.has(row.symbol)) tr.className = "sel";
       cols.forEach(function (col) {
         var td = document.createElement("td");
-        if (col.cls) td.className = col.cls;
+        td.className = "col-" + col.id + (col.cls && col.cls !== "col-" + col.id ? " " + col.cls : "");
         td.textContent = cellValue(row, col.id);
         if (col.colored) {
           var cls = colorOf(row, col.id);
@@ -738,27 +780,49 @@
             '<option value="greenUp"' + (cfg.colorPattern === "greenUp" ? " selected" : "") + '>' + esc(t("greenUp")) + '</option>' +
             '<option value="none"' + (cfg.colorPattern === "none" ? " selected" : "") + '>' + esc(t("noColor")) + '</option>' +
           '</select></div>' +
+          '<div class="row" style="align-items:flex-start"><label>' + esc(t("indexBar")) + '</label><div style="display:flex;flex-direction:column;gap:4px">' +
+            '<label style="width:auto;color:var(--fg)"><input type="checkbox" id="set-indices"' + (cfg.showIndices !== false ? " checked" : "") + '> ' + esc(t("showIndices")) + '</label>' +
+            '<label style="width:auto;color:var(--fg)"><input type="checkbox" id="set-index-points"' + (cfg.showIndexPoints !== false ? " checked" : "") + '> ' + esc(t("showIndexPoints")) + '</label>' +
+          '</div></div>' +
+          '<div class="muted" style="margin:-6px 0 10px 92px;font-size:12px">' + esc(t("indexHint")) + '</div>' +
           '<div class="row" style="align-items:flex-start"><label>' + esc(t("columns")) + '</label><div class="cols">' + colsHtml + '</div></div>' +
-          '<div class="actions"><button data-close>' + esc(t("cancel")) + '</button><button class="primary" id="set-save">' + esc(t("save")) + '</button></div>' +
+          '<div class="muted" style="text-align:right;font-size:12px">' + esc(t("instantHint")) + '</div>' +
         '</div>' +
       '</div></div>';
     mount(html);
-    $("set-language").onchange = function () {
-      if (this.value === "en") $("set-pinyin").checked = true;
+    var langSel = $("set-language");
+    var pinyinBox = $("set-pinyin");
+    var providerSel = $("set-provider");
+    var intervalBox = $("set-interval");
+    var colorSel = $("set-color");
+    var indicesBox = $("set-indices");
+    var pointsBox = $("set-index-points");
+    function patchConfig(patch) { send({ type: "config", patch: patch }); }
+    function syncIndexOptions() { pointsBox.disabled = !indicesBox.checked; }
+    langSel.onchange = function () {
+      if (langSel.value === "en") pinyinBox.checked = true;
+      patchConfig({ language: langSel.value, pinyinNames: pinyinBox.checked });
     };
-    $("set-save").onclick = function () {
-      var picked = Array.prototype.slice.call(document.querySelectorAll(".cols input:checked")).map(function (x) { return x.value; });
-      if (!picked.length) { toast(t("pickColumn"), "error"); return; }
-      send({ type: "config", patch: {
-        provider: $("set-provider").value,
-        intervalSec: clampInt($("set-interval").value, 1, 300, 10),
-        colorPattern: $("set-color").value,
-        columns: picked,
-        language: $("set-language").value,
-        pinyinNames: $("set-pinyin").checked
-      }});
-      closePanel();
+    pinyinBox.onchange = function () { patchConfig({ pinyinNames: pinyinBox.checked }); };
+    providerSel.onchange = function () { patchConfig({ provider: providerSel.value }); };
+    intervalBox.onchange = function () {
+      intervalBox.value = clampInt(intervalBox.value, 1, 300, 10);
+      patchConfig({ intervalSec: Number(intervalBox.value) });
     };
+    colorSel.onchange = function () { patchConfig({ colorPattern: colorSel.value }); };
+    indicesBox.onchange = function () {
+      syncIndexOptions();
+      patchConfig({ showIndices: indicesBox.checked });
+    };
+    pointsBox.onchange = function () { patchConfig({ showIndexPoints: pointsBox.checked }); };
+    document.querySelectorAll(".cols input").forEach(function (box) {
+      box.onchange = function () {
+        var picked = Array.prototype.slice.call(document.querySelectorAll(".cols input:checked")).map(function (x) { return x.value; });
+        if (!picked.length) { box.checked = true; toast(t("pickColumn"), "error"); return; }
+        patchConfig({ columns: picked });
+      };
+    });
+    syncIndexOptions();
     S.panel = { kind: "settings" };
   }
 
